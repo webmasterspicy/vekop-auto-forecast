@@ -72,6 +72,12 @@
         <% end %>
 
         <div class="flash-container">
+          <% if Rails.env.development? && devise_controller? %>
+            <div class="alert alert-info">
+              <%= glyph "envelope" %> <strong>Local version:</strong> e-mails (account confirmation, password reset)
+              are not sent out. Open them in the <%= link_to "development mailbox", "/letter_opener", class: "alert-link" %>.
+            </div>
+          <% end %>
           <% flash.each do |type, message| %>
             <% next if message.blank? || !message.is_a?(String) %>
             <div class="alert alert-<%= flash_class(type) %> alert-dismissible" role="alert">
