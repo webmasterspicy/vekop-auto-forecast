@@ -1,0 +1,16 @@
+<p>Dear <%= @user.display_name %>,</p>
+
+<% if @user.full? %>
+  <p>The <strong>full version</strong> is now active on your account. You can now:</p>
+  <ul>
+    <li>forecast any number of products in a plan and organise them into product groups,</li>
+    <li>set seasonality per product or group,</li>
+    <li>correct forecast values, set trend breaks and use the graphical planner,</li>
+    <li>connect your ERP system through the API (generate a token on your profile page).</li>
+  </ul>
+<% else %>
+  <p>Your account has been changed to the <strong>demo version</strong>. Your plans are kept; editing features of the
+    full version are no longer available.</p>
+<% end %>
+
+<p><a href="<%= root_url %>">Open Auto-Forecast</a></p>

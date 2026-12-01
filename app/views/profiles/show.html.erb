@@ -1,0 +1,77 @@
+<% content_for :title, "My profile" %>
+<% breadcrumb ["Dashboard", root_path], ["My profile"] %>
+
+<div class="page-header">
+  <h1>My profile <small><%= tier_badge(@user) %></small></h1>
+</div>
+
+<div class="row">
+  <div class="col-md-7">
+    <div class="panel panel-default">
+      <div class="panel-heading">
+        <%= link_to edit_profile_path, class: "btn btn-default btn-xs pull-right" do %><%= glyph "pencil" %> Edit<% end %>
+        <h3 class="panel-title">Account and company</h3>
+      </div>
+      <table class="table">
+        <tr><th style="width: 40%">Name</th><td><%= @user.name %></td></tr>
+        <tr><th>E-mail</th><td><%= @user.email %></td></tr>
+        <tr><th>Company</th><td><%= @user.company %></td></tr>
+        <tr><th>Job title</th><td><%= @user.job_title %></td></tr>
+        <tr><th>Phone</th><td><%= @user.phone %></td></tr>
+        <tr><th>Company address</th><td><%= @user.company_address %></td></tr>
+        <tr><th>Tax number</th><td><%= @user.company_tax_number %></td></tr>
+        <tr><th>Industry</th><td><%= @user.industry %></td></tr>
+        <tr><th>Company size</th><td><%= @user.company_size %></td></tr>
+        <tr><th>ERP system</th><td><%= @user.erp_system %></td></tr>
+        <tr><th>Member since</th><td><%= l @user.created_at.to_date %></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-md-5">
+    <div class="panel panel-<%= @user.full? ? 'success' : 'info' %>" id="upgrade">
+      <div class="panel-heading"><h3 class="panel-title">Subscription</h3></div>
+      <div class="panel-body">
+        <% if @user.full? %>
+          <p>You have the <strong>full</strong> version: unlimited products, product groups, seasonal settings,
+            manual corrections, the graphical planner and API access.</p>
+        <% elsif @user.upgrade_requested? %>
+          <p>You have requested the full version on <%= l @user.upgrade_requested_at.to_date %>.
+            Our team will contact you and activate it shortly.</p>
+        <% else %>
+          <p>You are on the free <strong>demo</strong> version (one product series per plan, fully automatic forecast).</p>
+          <p>The full version is a monthly subscription. To request it, complete your company profile and send the request.</p>
+          <% unless @user.profile_complete? %>
+            <p class="text-warning small">Missing: <%= @user.missing_profile_fields.map { |f| User.human_attribute_name(f) }.to_sentence %>.</p>
+          <% end %>
+          <%= button_to "Request the full version", request_upgrade_profile_path, class: "btn btn-success",
+                        disabled: !@user.profile_complete?, form: { style: "display:inline" } %>
+          <% unless @user.profile_complete? %>
+            <%= link_to "Complete profile", edit_profile_path(upgrade: 1), class: "btn btn-link" %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="panel panel-default" id="api">
+      <div class="panel-heading"><h3 class="panel-title">API access (ERP connection)</h3></div>
+      <div class="panel-body">
+        <% if !@user.full? %>
+          <p class="muted">API access is part of the full version.</p>
+        <% elsif @user.api_token.present? %>
+          <p>Your API token (send it in the <code>Authorization</code> header):</p>
+          <pre class="code">Authorization: Token token=<%= @user.api_token %></pre>
+          <p class="small muted">Generated <%= l @user.api_token_generated_at, format: :short %>.</p>
+          <%= button_to "Generate a new token", api_token_profile_path, class: "btn btn-default btn-sm",
+                        form: { style: "display:inline", data: { confirm: "The current token will stop working. Continue?" } } %>
+          <%= button_to "Revoke", api_token_profile_path, method: :delete, class: "btn btn-danger btn-sm",
+                        form: { style: "display:inline", data: { confirm: "Revoke the API token?" } } %>
+        <% else %>
+          <p>Generate a token to let your ERP system upload data and fetch forecasts.</p>
+          <%= button_to "Generate API token", api_token_profile_path, class: "btn btn-primary btn-sm" %>
+        <% end %>
+        <p class="small" style="margin-top: 10px"><%= link_to "API documentation", api_docs_path %></p>
+      </div>
+    </div>
+  </div>
+</div>

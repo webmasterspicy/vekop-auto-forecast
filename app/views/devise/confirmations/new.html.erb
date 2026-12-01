@@ -1,0 +1,20 @@
+<% content_for :title, "Resend confirmation" %>
+<div class="row">
+  <div class="col-md-5 col-md-offset-3 col-sm-8 col-sm-offset-2">
+    <div class="panel panel-default" style="margin-top: 30px">
+      <div class="panel-heading"><h3 class="panel-title">Resend confirmation instructions</h3></div>
+      <div class="panel-body">
+        <%= form_for(resource, as: resource_name, url: confirmation_path(resource_name), html: { method: :post }) do |f| %>
+          <%= render "devise/shared/error_messages", resource: resource %>
+          <div class="form-group">
+            <%= f.label :email %>
+            <%= f.email_field :email, autofocus: true, autocomplete: "email", class: "form-control",
+                              value: (resource.pending_reconfirmation? ? resource.unconfirmed_email : resource.email) %>
+          </div>
+          <%= f.submit "Resend confirmation instructions", class: "btn btn-primary btn-block" %>
+        <% end %>
+      </div>
+      <div class="panel-footer small"><%= render "devise/shared/links" %></div>
+    </div>
+  </div>
+</div>

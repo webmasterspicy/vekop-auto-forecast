@@ -1,0 +1,14 @@
+<%# Bootstrap 3 horizontal form row. Locals: f, field, label, required (opt), hint (opt), type (opt) %>
+<% required = local_assigns.fetch(:required, false) %>
+<% type = local_assigns.fetch(:type, :text_field) %>
+<div class="form-group<%= ' has-error' if f.object.errors[field].any? %>">
+  <%= f.label field, "#{label}#{' *' if required}", class: "col-sm-3 control-label" %>
+  <div class="col-sm-5">
+    <%= f.public_send(type, field, class: "form-control") %>
+    <% if f.object.errors[field].any? %>
+      <span class="help-block"><%= f.object.errors[field].to_sentence %></span>
+    <% elsif local_assigns[:hint] %>
+      <span class="help-block small"><%= hint %></span>
+    <% end %>
+  </div>
+</div>

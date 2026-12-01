@@ -1,0 +1,16 @@
+<p>Dear <%= @user.display_name %>,</p>
+
+<p>Your e-mail address is confirmed and your Auto-Forecast account is ready.</p>
+
+<p>To get started:</p>
+<ol>
+  <li>Create a plan and upload your monthly sales data as a CSV file
+    (columns <code>product_code, product_name, period, value</code>; period as YYYY-MM).</li>
+  <li>Run the forecast. The system chooses the most accurate method for each product.</li>
+  <li>Review the result and its accuracy indicator, then report and export.</li>
+</ol>
+
+<p><a href="<%= root_url %>">Open Auto-Forecast</a></p>
+
+<p>You are using the free demo version. The full version adds product groups, seasonal settings,
+  manual corrections, the graphical planner and API access.</p>
