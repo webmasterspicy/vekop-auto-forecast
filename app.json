@@ -1,0 +1,44 @@
+{
+  "name": "Auto-Forecast",
+  "description": "Cloud-based auto-forecasting prototype: monthly demand forecasts with automatic method selection (Rails, Sidekiq, PostgreSQL on AWS RDS, Redis).",
+  "repository": "https://github.com/edon1s-create/vekop-auto-forecast",
+  "keywords": ["rails", "forecasting", "time-series", "sidekiq"],
+  "stack": "heroku-24",
+  "buildpacks": [
+    { "url": "heroku/nodejs" },
+    { "url": "heroku/ruby" }
+  ],
+  "formation": {
+    "web": { "quantity": 1, "size": "basic" },
+    "worker": { "quantity": 1, "size": "basic" }
+  },
+  "addons": [
+    { "plan": "heroku-redis:mini" }
+  ],
+  "env": {
+    "RAILS_ENV": { "value": "production" },
+    "RACK_ENV": { "value": "production" },
+    "RAILS_LOG_TO_STDOUT": { "value": "enabled" },
+    "SECRET_KEY_BASE": { "description": "Rails secret (heroku generates one)", "generator": "secret" },
+    "DATABASE_URL": {
+      "description": "PostgreSQL on AWS RDS, e.g. postgres://user:pass@host.rds.amazonaws.com:5432/vekop?sslmode=require",
+      "required": true
+    },
+    "APP_HOST": { "description": "Public host name used in e-mail links, e.g. forecast.example.com", "required": true },
+    "MAIL_FROM": { "value": "Auto-Forecast <no-reply@example.com>" },
+    "SMTP_ADDRESS": { "description": "SMTP server for transactional e-mail", "required": true },
+    "SMTP_PORT": { "value": "587" },
+    "SMTP_USERNAME": { "required": true },
+    "SMTP_PASSWORD": { "required": true },
+    "SMTP_DOMAIN": { "required": false },
+    "RAILS_MAX_THREADS": { "value": "3" },
+    "WEB_CONCURRENCY": { "value": "2" },
+    "SIDEKIQ_CONCURRENCY": { "value": "5" }
+  },
+  "environments": {
+    "review": {
+      "addons": ["heroku-postgresql:essential-0", "heroku-redis:mini"],
+      "scripts": { "postdeploy": "bin/rails db:schema:load db:seed" }
+    }
+  }
+}

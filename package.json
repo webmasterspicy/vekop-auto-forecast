@@ -1,0 +1,8 @@
+{
+  "name": "vekop-auto-forecast",
+  "private": true,
+  "description": "Node.js is only the JavaScript runtime for the Rails asset pipeline (Terser via ExecJS). There are no npm dependencies; front-end libraries are vendored under vendor/assets.",
+  "engines": {
+    "node": "22.x"
+  }
+}
