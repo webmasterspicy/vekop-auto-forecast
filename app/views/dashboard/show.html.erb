@@ -1,0 +1,93 @@
+<% content_for :title, "Dashboard" %>
+
+<div class="page-header">
+  <h1>Welcome, <%= current_user.display_name %> <small><%= tier_badge(current_user) %></small></h1>
+</div>
+
+<% if current_user.demo? %>
+  <div class="alert alert-info">
+    You are using the <strong>demo</strong> version: one product series per plan, fully automatic forecasting.
+    <% if current_user.upgrade_requested? %>
+      Your request for the full version was sent on <%= l current_user.upgrade_requested_at.to_date %>.
+    <% else %>
+      <%= link_to "Upgrade to the full version", profile_path(anchor: "upgrade"), class: "alert-link" %>
+      for product groups, seasonal settings, manual corrections and API access.
+    <% end %>
+  </div>
+<% end %>
+
+<div class="row">
+  <div class="col-md-6">
+    <div class="panel panel-default module-tile">
+      <div class="panel-heading"><h3 class="panel-title">Forecasting</h3></div>
+      <div class="panel-body">
+        <%= glyph "tasks" %>
+        <p>Create plans, upload monthly data, run the automatic forecast and adjust the results.</p>
+        <p>
+          <%= link_to "My plans", scenarios_path, class: "btn btn-primary" %>
+          <%= link_to new_scenario_path, class: "btn btn-default" do %><%= glyph "plus" %> New plan<% end %>
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="panel panel-default module-tile">
+      <div class="panel-heading"><h3 class="panel-title">Reporting &amp; export</h3></div>
+      <div class="panel-body">
+        <%= glyph "list-alt" %>
+        <p>Expected turnover over any interval by product and group, top lists, and exports to CSV, Excel, PNG and PDF.</p>
+        <p><%= link_to "Open reporting", reporting_path, class: "btn btn-primary" %></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-8">
+    <div class="panel panel-default">
+      <div class="panel-heading">
+        <h3 class="panel-title">Recent plans</h3>
+      </div>
+      <% if @active_scenarios.any? %>
+        <table class="table table-striped table-condensed">
+          <thead><tr><th>Plan</th><th class="num">Horizon</th><th>Last forecast</th><th>Updated</th></tr></thead>
+          <tbody>
+            <% @active_scenarios.each do |scenario| %>
+              <% run = scenario.latest_run %>
+              <tr>
+                <td><%= link_to scenario.name, scenario_path(scenario) %></td>
+                <td class="num"><%= scenario.horizon %> months</td>
+                <td><%= run ? l(run.finished_at, format: :short) : content_tag(:span, "not run yet", class: "muted") %></td>
+                <td><%= time_ago_in_words(scenario.updated_at) %> ago</td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% else %>
+        <div class="panel-body">
+          <p>You have no plans yet. <%= link_to "Create your first plan", new_scenario_path %> and upload a CSV file to get started.</p>
+        </div>
+      <% end %>
+      <div class="panel-footer small">
+        <%= pluralize(@archived_count, "archived plan") %> &middot; <%= link_to "all plans", scenarios_path %>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">Recent forecast runs</h3></div>
+      <ul class="list-group">
+        <% @recent_runs.each do |run| %>
+          <li class="list-group-item">
+            <%= run_status_label(run) %>
+            <%= link_to run.scenario.name, scenario_forecast_run_path(run.scenario, run) %>
+            <br><small class="muted"><%= l run.created_at, format: :short %> &middot; <%= pluralize(run.products_total, "product") %></small>
+          </li>
+        <% end %>
+        <% if @recent_runs.empty? %>
+          <li class="list-group-item muted">No forecasts have been run yet.</li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+</div>

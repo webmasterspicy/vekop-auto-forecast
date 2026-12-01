@@ -1,2 +1,84 @@
 module ApplicationHelper
+  def nav_item(label, path, active: false, icon: nil)
+    content_tag(:li, class: ("active" if active)) do
+      link_to(path) { safe_join([icon ? glyph(icon) : nil, " ", label].compact) }
+    end
+  end
+
+  def glyph(name, title: nil)
+    content_tag(:span, "", class: "glyphicon glyphicon-#{name}", title: title, "aria-hidden": true)
+  end
+
+  def flash_class(type)
+    { "notice" => "success", "alert" => "danger", "warning" => "warning", "info" => "info" }.fetch(type.to_s, "info")
+  end
+
+  def breadcrumb(*items)
+    content_for :breadcrumbs do
+      safe_join(items.each_with_index.map do |(label, path), index|
+        last = index == items.size - 1
+        content_tag(:li, last || path.nil? ? label : link_to(label, path), class: ("active" if last))
+      end)
+    end
+  end
+
+  def tier_badge(user)
+    css = user.full? ? "label-success" : "label-default"
+    content_tag(:span, user.tier.upcase, class: "label #{css}")
+  end
+
+  def role_badge(user)
+    user.admin? ? content_tag(:span, "ADMIN", class: "label label-danger") : content_tag(:span, "user", class: "label label-default")
+  end
+
+  def scenario_status_label(scenario)
+    if scenario.archived?
+      content_tag(:span, "Archived", class: "label label-default", title: "Read-only")
+    else
+      content_tag(:span, "Active", class: "label label-primary")
+    end
+  end
+
+  def run_status_label(run)
+    css = { "queued" => "default", "running" => "info", "finished" => "success", "failed" => "danger" }.fetch(run.status)
+    content_tag(:span, run.status.capitalize, class: "label label-#{css}")
+  end
+
+  # Accuracy indicator: traffic light + hold-out error.
+  def accuracy_badge(result, show_metric: true)
+    return content_tag(:span, "manual planning", class: "label label-warning") if result.nil? || result.manual_required?
+
+    light = result.traffic_light
+    text = "#{number_with_precision(result.accuracy, precision: 1)}%"
+    text += " #{result.accuracy_metric}" if show_metric
+    content_tag(:span, class: "nowrap", title: "Hold-out #{result.accuracy_metric}: #{AccuracyIndicator.label(light)}") do
+      safe_join([content_tag(:span, "", class: "light light-#{light || 'none'}"), text])
+    end
+  end
+
+  def length_category_label(category)
+    css = { too_short: "danger", short: "warning", medium: "info", long: "success" }.fetch(category.to_sym)
+    content_tag(:span, SeriesLength.label(category), class: "label label-#{css} label-category")
+  end
+
+  def fmt_value(value, precision: nil)
+    return "" if value.nil?
+
+    value = value.to_f
+    precision ||= value.abs >= 1000 ? 0 : 2
+    number_with_precision(value, precision: precision, delimiter: ",")
+  end
+
+  def fmt_percent(value)
+    return "–" if value.nil?
+
+    css = value.positive? ? "text-success" : (value.negative? ? "text-danger" : "")
+    content_tag(:span, "#{value.positive? ? '+' : ''}#{number_with_precision(value, precision: 1)}%", class: css)
+  end
+
+  def period_label(date) = date&.strftime("%Y-%m")
+
+  def month_name(month) = Date::ABBR_MONTHNAMES[month]
+
+  def yes_no(value) = value ? "Yes" : "No"
 end

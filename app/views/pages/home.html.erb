@@ -1,0 +1,69 @@
+<% content_for :title, "Automatic demand forecasting" %>
+
+<div class="jumbotron">
+  <h1>Auto-Forecast</h1>
+  <p>
+    Upload your monthly turnover data and get an automatic forecast for every product.
+    The system tries several statistical methods on each series, picks the one that
+    would have been most accurate and shows you how reliable the forecast is.
+  </p>
+  <p>
+    <%= link_to "Try the free demo", new_user_registration_path, class: "btn btn-primary btn-lg" %>
+    <%= link_to "Sign in", new_user_session_path, class: "btn btn-default btn-lg" %>
+  </p>
+</div>
+
+<div class="row">
+  <div class="col-md-4">
+    <h3><%= glyph "upload" %> Upload</h3>
+    <p>
+      Import monthly sales from any ERP or Excel export as CSV (comma or semicolon separated).
+      Every file is checked for format and suitability before it is loaded.
+    </p>
+  </div>
+  <div class="col-md-4">
+    <h3><%= glyph "random" %> Automatic method selection</h3>
+    <p>
+      Exponential smoothing, Holt, moving-average trend, classical decomposition and
+      Holt-Winters compete on a hold-out sample. The most accurate one wins, and the
+      accuracy indicator travels with every forecast.
+    </p>
+  </div>
+  <div class="col-md-4">
+    <h3><%= glyph "pencil" %> Plan, adjust, report</h3>
+    <p>
+      Organise products into groups, set seasonality, correct values or draw trend breaks on
+      the chart, then report expected turnover and export to CSV, Excel, PNG or PDF.
+    </p>
+  </div>
+</div>
+
+<hr>
+
+<div class="row">
+  <div class="col-md-6">
+    <div class="panel panel-default">
+      <div class="panel-heading"><strong>Demo</strong> &middot; free</div>
+      <div class="panel-body">
+        <ul class="feature-list">
+          <li>One product series per plan</li>
+          <li>Fully automatic forecast with accuracy indicator</li>
+          <li>Charts, reports and Excel / CSV export</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="panel panel-primary">
+      <div class="panel-heading"><strong>Full</strong> &middot; monthly subscription</div>
+      <div class="panel-body">
+        <ul class="feature-list">
+          <li>Any number of products, product groups and group forecasts</li>
+          <li>Seasonal settings per product or group</li>
+          <li>Manual corrections, trend breaks and the graphical planner</li>
+          <li>API for connecting your ERP system</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>

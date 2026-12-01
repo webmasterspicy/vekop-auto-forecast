@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= [content_for(:title), "Auto-Forecast"].compact.join(" | ") %></title>
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/icon.png" type="image/png">
+    <%= stylesheet_link_tag "application", media: "all" %>
+    <%= javascript_include_tag "application" %>
+  </head>
+
+  <body class="<%= controller_name %> <%= action_name %>">
+    <nav class="navbar navbar-inverse navbar-static-top">
+      <div class="container">
+        <div class="navbar-header">
+          <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#main-nav" aria-expanded="false">
+            <span class="sr-only">Toggle navigation</span>
+            <span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span>
+          </button>
+          <%= link_to root_path, class: "navbar-brand" do %>
+            <span class="glyphicon glyphicon-stats"></span> Auto-Forecast <small>by Spicy Analytics</small>
+          <% end %>
+        </div>
+
+        <div class="collapse navbar-collapse" id="main-nav">
+          <% if user_signed_in? %>
+            <ul class="nav navbar-nav">
+              <%= nav_item "Dashboard", root_path, active: controller_name == "dashboard" %>
+              <%= nav_item "Forecasting", scenarios_path, icon: "tasks",
+                           active: %w[scenarios uploads products product_groups forecast_runs].include?(controller_name) %>
+              <%= nav_item "Reporting", reporting_path, icon: "list-alt", active: %w[reports].include?(controller_name) %>
+              <%= nav_item "API", api_docs_path, icon: "transfer", active: action_name == "api" %>
+              <% if current_user.admin? %>
+                <%= nav_item "Admin", admin_root_path, icon: "cog", active: controller_path.start_with?("admin/") %>
+              <% end %>
+            </ul>
+            <ul class="nav navbar-nav navbar-right">
+              <li class="dropdown">
+                <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
+                  <span class="glyphicon glyphicon-user"></span> <%= current_user.display_name %>
+                  <%= tier_badge(current_user) %> <span class="caret"></span>
+                </a>
+                <ul class="dropdown-menu">
+                  <li><%= link_to "My profile", profile_path %></li>
+                  <li><%= link_to "Change password", edit_user_registration_path %></li>
+                  <% if Rails.env.development? %>
+                    <li role="separator" class="divider"></li>
+                    <li><%= link_to "Sent e-mails (development)", "/letter_opener" %></li>
+                  <% end %>
+                  <li role="separator" class="divider"></li>
+                  <li><%= link_to "Sign out", destroy_user_session_path, method: :delete %></li>
+                </ul>
+              </li>
+            </ul>
+          <% else %>
+            <ul class="nav navbar-nav navbar-right">
+              <li><%= link_to "Sign in", new_user_session_path %></li>
+              <li><%= link_to "Register", new_user_registration_path %></li>
+            </ul>
+          <% end %>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container">
+      <div class="main-container">
+        <% if content_for?(:breadcrumbs) %>
+          <ol class="breadcrumb"><%= yield :breadcrumbs %></ol>
+        <% end %>
+
+        <div class="flash-container">
+          <% flash.each do |type, message| %>
+            <% next if message.blank? || !message.is_a?(String) %>
+            <div class="alert alert-<%= flash_class(type) %> alert-dismissible" role="alert">
+              <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+              <%= message %>
+            </div>
+          <% end %>
+        </div>
+
+        <%= yield %>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <div class="container">
+        <span class="pull-left">&copy; <%= Date.current.year %> Spicy Analytics Kft. &middot; Auto-Forecast prototype</span>
+        <span class="pull-right">
+          <%= link_to "API documentation", api_docs_path %>
+        </span>
+      </div>
+    </footer>
+  </body>
+</html>

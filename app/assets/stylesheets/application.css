@@ -1,0 +1,9 @@
+/*
+ * Bootstrap 3.4.1 with the optional Bootstrap theme, plus the application's
+ * own styles in app.css.
+ *
+ *= require bootstrap.min
+ *= require bootstrap-theme.min
+ *= require_self
+ *= require_tree .
+ */
