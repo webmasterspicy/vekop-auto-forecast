@@ -1,8 +1,4 @@
-# frozen_string_literal: true
-
 module ForecastEngine
-  # Hold-out error measures and the traffic-light accuracy indicator
-  # (brief 6.4 and 6.5).
   module Accuracy
     MAPE = "MAPE"
     SMAPE = "sMAPE"
@@ -12,13 +8,15 @@ module ForecastEngine
 
     module_function
 
-    # MAPE is undefined when an actual value is zero, so a series that
-    # contains any zero is scored with sMAPE instead (for every candidate).
+    # MAPE blows up on a zero actual, so score the whole series with sMAPE if any value is zero
     def metric_for(values)
-      values.any?(&:zero?) ? SMAPE : MAPE
+      if values.any?(&:zero?)
+        SMAPE
+      else
+        MAPE
+      end
     end
 
-    # Mean absolute percentage error, in percent.
     def mape(actual, forecast)
       check_lengths(actual, forecast)
       terms = actual.each_with_index.map do |a, i|
@@ -29,13 +27,12 @@ module ForecastEngine
       100.0 * Stats.mean(terms)
     end
 
-    # Symmetric MAPE, in percent: mean of 2|a - f| / (|a| + |f|).
-    # A period where both actual and forecast are zero counts as 0 error.
     def smape(actual, forecast)
       check_lengths(actual, forecast)
       terms = actual.each_with_index.map do |a, i|
         f = forecast[i]
         denominator = a.abs + f.abs
+        # a period where both are zero scores as 0 error, not a divide-by-zero
         denominator.zero? ? 0.0 : 2.0 * (a - f).abs / denominator
       end
       100.0 * Stats.mean(terms)
@@ -49,7 +46,7 @@ module ForecastEngine
       end
     end
 
-    # green < 10 %, amber 10-25 % (both ends inclusive), red > 25 %.
+    # amber band is inclusive at both ends
     def traffic_light(score)
       return nil if score.nil?
 

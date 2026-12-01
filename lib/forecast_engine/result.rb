@@ -1,8 +1,5 @@
-# frozen_string_literal: true
-
 module ForecastEngine
-  # The outcome of ForecastEngine.forecast for one series. Read-only;
-  # #to_h gives a JSON-friendly Hash (String keys, Symbols as Strings).
+  # read-only result of one forecast. #to_h gives a JSON-friendly hash.
   class Result
     ATTRIBUTES = %i[
       status length_category n horizon

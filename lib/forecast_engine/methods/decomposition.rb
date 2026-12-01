@@ -1,25 +1,11 @@
-# frozen_string_literal: true
-
 module ForecastEngine
   module Methods
-    # Classical multiplicative decomposition with a 2x12 centred moving
-    # average, the seasonal "regular" method for n > 24 (brief 6.1-6.3).
-    #
-    #   S(m)  seasonal indices: actual / 2x12 MA averaged per calendar month,
-    #         normalised to mean 1 (Seasonality.indices), or the user's indices
-    #   d_t = y_t / S(month of t)                         (deseasonalise)
-    #   T_t = centred 2x12 MA of d_t                      t = 6 .. n-7
-    #   (a, b) = OLS fit of T_t = a + b * t
-    #   forecast(h) = (a + b * (n - 1 + h)) * S(month of n - 1 + h)
-    #
-    # Deseasonalising before the moving average keeps the forecast at the
-    # right level when user-entered indices do not average exactly 1.
-    # The selector passes the indices in; see Selector for where they come
-    # from in the back-test.
+    # classical multiplicative decomposition with a 2x12 centred MA, the seasonal method for n > 24.
+    # deseasonalise before the MA so the level stays right even when user indices don't average to 1.
     class Decomposition
       KEY = "decomposition"
       LABEL = "Classical multiplicative decomposition (2×12 moving average)"
-      MIN_POINTS = 14 # two 2x12 moving-average values are the minimum for a line
+      MIN_POINTS = 14 # two 2x12 MA values is the minimum for a line
 
       attr_reader :intercept, :slope, :seasonal_indices, :trend
 

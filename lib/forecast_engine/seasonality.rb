@@ -1,19 +1,12 @@
-# frozen_string_literal: true
-
 module ForecastEngine
-  # Seasonal indices and automatic seasonality detection (brief 6.2).
   module Seasonality
     PERIOD = 12
-    # Detection is only attempted from this length on (brief 6.2).
     MIN_DETECTION_LENGTH = 24
-    # Two full years are needed for the 2x12 moving average to give at least
-    # one actual-to-MA ratio for every calendar month.
+    # need two full years so the 2x12 MA yields a ratio for every calendar month
     MIN_INDEX_LENGTH = 24
     ACF_THRESHOLD = 0.3
     INDEX_THRESHOLD = 0.05
 
-    # Outcome of the detection test. +seasonal+ is the verdict; the numbers
-    # are kept so the UI can show why.
     Detection = Struct.new(:seasonal, :acf12, :index_min, :index_max, :index_spread, :indices, :note,
                            keyword_init: true) do
       def to_h
@@ -32,11 +25,7 @@ module ForecastEngine
 
     module_function
 
-    # Seasonal indices by the ratio-to-moving-average method: for every
-    # calendar month, the average of actual / centred 2x12 MA, normalised so
-    # the 12 indices average to 1. Returns an Array of 12 Floats (January
-    # first), or nil when they cannot be estimated (fewer than 24 points, a
-    # non-positive moving average, or a non-positive index).
+    # ratio-to-moving-average indices (12 floats, January first), normalised to mean 1. nil if they can't be estimated.
     def indices(values, start_month)
       return nil if values.size < MIN_INDEX_LENGTH
 
@@ -58,11 +47,7 @@ module ForecastEngine
       result.all?(&:positive?) ? result : nil
     end
 
-    # Automatic seasonality test for n >= 24 (brief 6.2): seasonal when
-    #   * the lag-12 autocorrelation of the detrended series exceeds 0.3, and
-    #   * the seasonal indices vary by more than +/-5 % (max > 1.05 or min < 0.95).
-    # The series is detrended by dividing by its OLS linear trend, which
-    # works from n = 24 on (a 2x12 MA would leave only 12 points at n = 24).
+    # detrend by dividing by the OLS trend (works from n=24; a 2x12 MA would leave only 12 points there)
     def detect(values, start_month)
       if values.size < MIN_DETECTION_LENGTH
         raise ArgumentError, "seasonality detection needs at least #{MIN_DETECTION_LENGTH} observations"

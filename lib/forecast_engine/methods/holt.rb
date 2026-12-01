@@ -1,23 +1,11 @@
-# frozen_string_literal: true
-
 module ForecastEngine
   module Methods
-    # Holt's linear exponential smoothing (brief 6.3).
-    #
-    #   level_0 = y_0,  trend_0 = y_1 - y_0
-    #   one-step forecast of y_t = level_{t-1} + trend_{t-1}
-    #   level_t = alpha * y_t + (1 - alpha) * (level_{t-1} + trend_{t-1})
-    #   trend_t = beta * (level_t - level_{t-1}) + (1 - beta) * trend_{t-1}
-    #   forecast(h) = level_{n-1} + h * trend_{n-1}
-    #
-    # alpha and beta are chosen from Grid::FINE (alpha outer loop, beta
-    # inner) by minimising the in-sample SSE over t = 1 .. n-1.
-    # The engine requires at least 4 points for Holt (MIN_POINTS); the
-    # recursion itself works from 2.
+    # Holt's linear exponential smoothing. level starts at y_0, trend at y_1 - y_0.
+    # alpha/beta picked off Grid::FINE (alpha outer, beta inner) by least in-sample SSE.
     class Holt
       KEY = "holt"
       LABEL = "Holt linear exponential smoothing"
-      MIN_POINTS = 4
+      MIN_POINTS = 4 # recursion works from 2, but we want 4 before trusting a trend
 
       attr_reader :alpha, :beta, :level, :trend, :fitted, :sse
 

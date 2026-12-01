@@ -1,9 +1,5 @@
-# frozen_string_literal: true
-
 module ForecastEngine
-  # Argument checks shared by ForecastEngine.forecast and Adjustment.apply.
-  # Every check raises ArgumentError with a message that can be shown to a
-  # developer; user-facing validation belongs to the upload/UI layer.
+  # argument checks shared by the engine; everything here raises ArgumentError (developer-facing messages)
   module Validation
     SEASONALITY_SETTINGS = %i[auto seasonal non_seasonal].freeze
     MAX_HORIZON = 24
@@ -44,7 +40,7 @@ module ForecastEngine
       symbol
     end
 
-    # nil / "auto" (automatic selection) or one of the method keys.
+    # nil / "auto" means automatic selection, otherwise it has to be one of the method keys
     def method!(method, keys)
       return nil if method.nil? || method.to_s.empty? || method.to_s == "auto"
       return method.to_s if keys.include?(method.to_s)
@@ -52,7 +48,6 @@ module ForecastEngine
       raise ArgumentError, "method must be nil, \"auto\" or one of #{keys.join(', ')} (got #{method.inspect})"
     end
 
-    # nil, or 12 positive finite numbers with index 0 = January.
     def seasonal_indices!(indices)
       return nil if indices.nil?
 

@@ -1,24 +1,5 @@
-# frozen_string_literal: true
-
 module ForecastEngine
-  # Manual corrections and trend breaks on a forecast (brief 6.6).
-  #
-  # Positions are 0-based indexes into the forecast horizon.
-  #
-  # * Outside every break segment the value is overrides[i] || base[i].
-  # * A break at index t starts a segment that runs to the next break - 1,
-  #   or to the end of the horizon.
-  # * Inside a segment the user's overrides are the anchors. Anchors are
-  #   deseasonalised (v / S(month)) and a line a + b*i is fitted to them:
-  #     - two or more anchors: OLS line through the anchors;
-  #     - exactly one anchor: line through it with the slope of the OLS line
-  #       fitted to the deseasonalised base over the segment (0 when the
-  #       segment has fewer than two base values);
-  #     - no anchors: the segment keeps the base values; the line is fitted
-  #       to the deseasonalised base for drawing only (nil without base).
-  #   With anchors, the segment value is the user's value at an anchor and
-  #   (a + b*i) * S(month of i) everywhere else.
-  # * The trend line value at index i is a + b*i (deseasonalised).
+  # manual corrections and trend breaks on a forecast. positions are 0-based into the horizon.
   module Adjustment
     module_function
 
@@ -32,14 +13,16 @@ module ForecastEngine
 
       values = Array.new(base.size) { |i| overrides.fetch(i, base[i]) }
       segments = breaks.each_with_index.map do |from, k|
-        to = k + 1 < breaks.size ? breaks[k + 1] - 1 : base.size - 1
+        if k + 1 < breaks.size
+          to = breaks[k + 1] - 1
+        else
+          to = base.size - 1
+        end
         segment(from, to, base, overrides, index_at, values)
       end
       { values: values, segments: segments }
     end
 
-    # Fits the segment line, writes the segment's values into +values+ and
-    # returns the segment description.
     def segment(from, to, base, overrides, index_at, values)
       range = (from..to)
       anchors = overrides.keys.select { |i| range.cover?(i) }.sort
@@ -68,8 +51,7 @@ module ForecastEngine
         "basis" => basis }
     end
 
-    # OLS line through the deseasonalised base values of the segment:
-    # [intercept, slope], a flat line through a single value, or nil.
+    # OLS line through the deseasonalised base of the segment -> [intercept, slope], a flat line, or nil
     def base_line(range, base, index_at)
       points = range.reject { |i| base[i].nil? }
       return nil if points.empty?
@@ -103,7 +85,7 @@ module ForecastEngine
       breaks.map { |b| position!(b, size, "break") }.uniq.sort
     end
 
-    # Accepts an Integer or a String of digits (JSON object keys).
+    # integer, or a string of digits (JSON object keys arrive as strings)
     def position!(key, size, name)
       index = if key.is_a?(Integer) then key
               elsif key.is_a?(String) && key.match?(/\A\d+\z/) then key.to_i

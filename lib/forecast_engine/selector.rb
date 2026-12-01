@@ -1,9 +1,4 @@
-# frozen_string_literal: true
-
 module ForecastEngine
-  # Applies the length rules, decides seasonality, back-tests every eligible
-  # method on a hold-out window, picks the most accurate one, refits it on
-  # the full series and forecasts the horizon (brief 6.1, 6.2, 6.4, 6.5).
   class Selector
     METHODS = {
       Methods::SimpleExponentialSmoothing::KEY => Methods::SimpleExponentialSmoothing,
@@ -15,7 +10,6 @@ module ForecastEngine
     }.freeze
 
     HOLDOUT = { short: 3, medium: 6, long: 12 }.freeze
-    # In the short category Holt is a candidate only from this length on.
     HOLT_MIN_LENGTH_SHORT = 6
     SEASONAL_METHODS = [Methods::SeasonalMaTrend::KEY, Methods::Decomposition::KEY].freeze
 
@@ -38,10 +32,14 @@ module ForecastEngine
       @holdout = holdout_length
       train = @values[0, @n - @holdout]
       test = @values[@n - @holdout, @holdout]
+
       candidates = candidate_keys.map { |key| evaluate(key, train, test) }
       @method_source, @method_note = forced_method_status(candidates)
+
       winner, model, forecast = select_and_refit(candidates)
       winner["selected"] = true
+
+      # the forced method passed the back-test but blew up on the full series
       if @method_source == :user && winner["method"] != @forced
         @method_source = :fallback
         @method_note = "#{METHODS.fetch(@forced)::LABEL} could not produce a forecast on the full series; " \
@@ -66,10 +64,13 @@ module ForecastEngine
 
     private
 
-    # -- seasonality ---------------------------------------------------------
-
     def decide_seasonality
-      @detection = @n >= Seasonality::MIN_DETECTION_LENGTH ? Seasonality.detect(@values, @start_month) : nil
+      if @n >= Seasonality::MIN_DETECTION_LENGTH
+        @detection = Seasonality.detect(@values, @start_month)
+      else
+        @detection = nil
+      end
+
       case @setting
       when :seasonal
         @seasonal = true
@@ -84,8 +85,6 @@ module ForecastEngine
       @indices, @indices_source = full_series_indices
     end
 
-    # Indices for the full series: the user's if given, otherwise estimated
-    # by the ratio-to-moving-average method (needs n >= 24).
     def full_series_indices
       return [nil, nil] unless @seasonal
       return [@user_indices, :user] if @user_indices
@@ -93,8 +92,6 @@ module ForecastEngine
       computed = @detection&.indices || Seasonality.indices(@values, @start_month)
       computed ? [computed, :computed] : [nil, nil]
     end
-
-    # -- eligibility ---------------------------------------------------------
 
     def candidate_keys
       case @category
@@ -107,13 +104,10 @@ module ForecastEngine
       end
     end
 
-    # h from the length category, shrunk for very short series so that the
-    # training window keeps at least the 2 points SES needs.
+    # keep at least the 2 points SES needs in the training window on short series
     def holdout_length
       [HOLDOUT.fetch(@category), @n - Methods::SimpleExponentialSmoothing::MIN_POINTS].min
     end
-
-    # -- back-test -----------------------------------------------------------
 
     def evaluate(key, train, test)
       klass = METHODS.fetch(key)
@@ -129,8 +123,8 @@ module ForecastEngine
         return candidate(key, eligible: false, note: "The back-test forecast is not finite.")
       end
 
-      candidate(key, eligible: true, params: model.params, score: Accuracy.score(@metric, test, prediction),
-                     note: note)
+      score = Accuracy.score(@metric, test, prediction)
+      candidate(key, eligible: true, params: model.params, score: score, note: note)
     rescue FitError => e
       candidate(key, eligible: false, note: e.message)
     end
@@ -150,8 +144,6 @@ module ForecastEngine
       nil
     end
 
-    # Fit options for the back-test, plus a note on where seasonal indices
-    # came from. Returns [nil, reason] when a seasonal method has no indices.
     def fit_options(key, train)
       return [{}, nil] unless SEASONAL_METHODS.include?(key)
       return [nil, missing_indices_note] if @indices.nil?
@@ -174,33 +166,31 @@ module ForecastEngine
         "#{Seasonality::MIN_INDEX_LENGTH} observations with a positive moving average for automatic estimation."
     end
 
-    # :auto without a forced method; :user when the forced method is eligible;
-    # :fallback (with the reason) when the length rules or the back-test rule
-    # it out for this series.
     def forced_method_status(candidates)
       return [:auto, nil] unless @forced
 
       label = METHODS.fetch(@forced)::LABEL
       entry = candidates.find { |c| c["method"] == @forced }
+
       if entry.nil?
         seasonal_only = SEASONAL_METHODS.include?(@forced) || @forced == Methods::HoltWinters::KEY
-        reason = if seasonal_only && !@seasonal then "it is used only for seasonal series"
-                 else "the rules for a #{@n}-month series do not include it"
-                 end
-        [:fallback, "#{label} was requested, but #{reason}; the most accurate eligible method was used instead."]
-      elsif !entry["eligible"]
-        [:fallback, "#{label} was requested, but it cannot be used for this series (#{entry['note']}) " \
-                    "The most accurate eligible method was used instead."]
-      else
-        [:user, "#{label} was set by the user. Its hold-out error is shown next to the other candidates for comparison."]
+        if seasonal_only && !@seasonal
+          reason = "it is used only for seasonal series"
+        else
+          reason = "the rules for a #{@n}-month series do not include it"
+        end
+        return [:fallback, "#{label} was requested, but #{reason}; the most accurate eligible method was used instead."]
       end
+
+      if !entry["eligible"]
+        return [:fallback, "#{label} was requested, but it cannot be used for this series (#{entry['note']}) " \
+                           "The most accurate eligible method was used instead."]
+      end
+
+      [:user, "#{label} was set by the user. Its hold-out error is shown next to the other candidates for comparison."]
     end
 
-    # Lowest hold-out score wins; ties go to the earlier (simpler) method. A
-    # method forced by the user (and eligible) goes first. The winner is
-    # refitted on the full series. Should that refit fail to give a finite
-    # forecast (not seen in practice), the next-best candidate is used and the
-    # failed one is marked in its note.
+    # lowest score wins, ties go to the simpler method. a user-forced method jumps the queue.
     def select_and_refit(candidates)
       ranked = candidates.each_with_index.select { |c, _| c["eligible"] }.sort_by { |c, i| [c["score"], i] }
       if @method_source == :user
@@ -218,10 +208,13 @@ module ForecastEngine
       raise FitError, "no method produced a forecast"
     end
 
-    # Fit on the full series for the final forecast.
     def fit(key, values)
       klass = METHODS.fetch(key)
-      options = SEASONAL_METHODS.include?(key) ? { start_month: @start_month, seasonal_indices: @indices } : {}
+      if SEASONAL_METHODS.include?(key)
+        options = { start_month: @start_month, seasonal_indices: @indices }
+      else
+        options = {}
+      end
       klass.fit(values, **options)
     end
 
@@ -236,8 +229,6 @@ module ForecastEngine
         "selected" => false
       }
     end
-
-    # -- result --------------------------------------------------------------
 
     def manual_result
       build_result(status: :manual_required, method: nil, method_label: nil, params: {}, method_source: nil,

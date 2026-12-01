@@ -1,30 +1,12 @@
-# frozen_string_literal: true
-
 module ForecastEngine
   module Methods
-    # Holt-Winters with additive trend and multiplicative seasonality
-    # (brief 6.1, 6.3), period 12.
-    #
-    # Initial state, i.e. the state before the first observation (the
-    # textbook "simple" initialisation, also used by statsmodels):
-    #   level = mean(y_0 .. y_11)
-    #   trend = (mean(y_12 .. y_23) - mean(y_0 .. y_11)) / 12
-    #   season_j = y_j / level                                j = 0 .. 11
-    # Recursion for t = 0 .. n-1 (s_t is the seasonal factor for period t):
-    #   one-step forecast of y_t = (level_{t-1} + trend_{t-1}) * s_t
-    #   level_t  = alpha * y_t / s_t + (1 - alpha) * (level_{t-1} + trend_{t-1})
-    #   trend_t  = beta * (level_t - level_{t-1}) + (1 - beta) * trend_{t-1}
-    #   s_{t+12} = gamma * y_t / (level_{t-1} + trend_{t-1}) + (1 - gamma) * s_t
-    #   forecast(h) = (level_{n-1} + h * trend_{n-1}) * s_{n-1+h}   (factors repeat every 12)
-    #
-    # alpha, beta and gamma come from Grid::COARSE (0.1 .. 0.9) by minimising
-    # the in-sample SSE over all n one-step forecasts. Needs at least 24
-    # points (two seasons for the initial state) and strictly positive values.
+    # Holt-Winters, additive trend + multiplicative seasonality, period 12.
+    # alpha/beta/gamma off Grid::COARSE by least in-sample SSE. needs two seasons and positive values.
     class HoltWinters
       KEY = "holt_winters"
       LABEL = "Holt-Winters multiplicative"
       PERIOD = 12
-      MIN_POINTS = 2 * PERIOD
+      MIN_POINTS = 2 * PERIOD # two seasons to seed the initial state
 
       attr_reader :alpha, :beta, :gamma, :level, :trend, :seasonals, :fitted, :sse, :initial_state
 
@@ -38,7 +20,7 @@ module ForecastEngine
         new(y, alpha, beta, gamma, state)
       end
 
-      # [level, trend, seasonals(12)] before the first observation.
+      # [level, trend, seasonals(12)] before the first observation (statsmodels' "simple" init)
       def self.initial_state(y)
         first = y[0, PERIOD]
         level = Stats.mean(first)
@@ -126,9 +108,7 @@ module ForecastEngine
         (1..horizon).map { |h| (@level + (h * @trend)) * factors[(h - 1) % PERIOD] }
       end
 
-      # Seasonal factors for the 12 periods after the last observation
-      # (element 0 is the factor for forecast step 1). Each one is the latest
-      # estimate for its season, including the update from the last observation.
+      # seasonal factors for the 12 periods after the last observation (element 0 = forecast step 1)
       def next_seasonal_factors
         (0...PERIOD).map { |j| @seasonals[(@n + j) % PERIOD] }
       end

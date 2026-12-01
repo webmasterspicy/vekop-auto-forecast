@@ -1,18 +1,10 @@
-# frozen_string_literal: true
-
 module ForecastEngine
   module Methods
-    # Linear trend fitted on the centred 3-point moving average (brief 6.3).
-    #
-    #   m_t = (y_{t-1} + y_t + y_{t+1}) / 3                     t = 1 .. n-2
-    #   (a, b) = OLS fit of m_t = a + b * t
-    #   forecast(h) = a + b * (n - 1 + h)
-    #
-    # SeasonalMaTrend applies the same steps to the deseasonalised series.
+    # linear trend fitted on the centred 3-point moving average
     class MaTrend
       KEY = "ma_trend"
       LABEL = "Linear trend on 3-point moving average"
-      MIN_POINTS = 4 # two moving-average values are the minimum for a line
+      MIN_POINTS = 4 # two MA values is the minimum for a line
 
       attr_reader :intercept, :slope, :moving_average
 

@@ -1,16 +1,6 @@
-# frozen_string_literal: true
-
 module ForecastEngine
   module Methods
-    # Simple exponential smoothing (brief 6.3).
-    #
-    #   level_0 = y_0
-    #   level_t = alpha * y_t + (1 - alpha) * level_{t-1}        t = 1 .. n-1
-    #   one-step forecast of y_t = level_{t-1}; forecast(h) = level_{n-1} (flat)
-    #
-    # alpha is chosen from Grid::FINE by minimising the in-sample sum of
-    # squared one-step-ahead errors over t = 1 .. n-1 (ties keep the smaller
-    # alpha).
+    # simple exponential smoothing. alpha off Grid::FINE by least in-sample SSE (ties keep the smaller alpha).
     class SimpleExponentialSmoothing
       KEY = "ses"
       LABEL = "Simple exponential smoothing"
@@ -25,7 +15,6 @@ module ForecastEngine
         new(y, alpha || optimise(y))
       end
 
-      # Grid search; returns the alpha with the smallest SSE.
       def self.optimise(y)
         best_alpha = Grid::FINE.first
         best_sse = Float::INFINITY
@@ -39,8 +28,7 @@ module ForecastEngine
         best_alpha
       end
 
-      # In-sample SSE. Stops early once the running sum reaches +limit+
-      # (such a candidate can no longer win the grid search).
+      # stop early once the running sum reaches limit (that candidate can't win the grid search anymore)
       def self.sse(y, alpha, limit = Float::INFINITY)
         complement = 1.0 - alpha
         level = y[0]
