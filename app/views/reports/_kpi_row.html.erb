@@ -1,4 +1,3 @@
-<%# One KPI line. Locals: line, css (opt), link (opt) %>
 <tr class="<%= local_assigns[:css] %>">
   <td><%= local_assigns[:link] ? link_to(line.code, link) : line.code %></td>
   <td><%= line.name %></td>

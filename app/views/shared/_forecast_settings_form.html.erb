@@ -1,4 +1,3 @@
-<%# Forecast settings for a product or group. Locals: owner, url, editable, computed (opt), inherited (opt) %>
 <% own = owner.own_user_indices %>
 <% computed = local_assigns[:computed] %>
 <% group = owner.is_a?(Product) ? owner.product_group : owner.parent %>

@@ -1,4 +1,3 @@
-<%# Bootstrap 3 horizontal form row. Locals: f, field, label, required (opt), hint (opt), type (opt) %>
 <% required = local_assigns.fetch(:required, false) %>
 <% type = local_assigns.fetch(:type, :text_field) %>
 <div class="form-group<%= ' has-error' if f.object.errors[field].any? %>">
