@@ -1,5 +1,3 @@
-# Common landing page after sign-in: the module shell with links to the
-# Forecasting and Reporting modules and the user's recent plans.
 class DashboardController < ApplicationController
   def show
     @active_scenarios = current_user.scenarios.active.recent.limit(5)

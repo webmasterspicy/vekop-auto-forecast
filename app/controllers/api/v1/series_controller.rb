@@ -1,12 +1,5 @@
 module Api
   module V1
-    # POST /api/v1/series – upload or append time-series data, same fields as the CSV.
-    #
-    #   { "plan_id": 12, "mode": "append",
-    #     "data": [ { "product_code": "P-100", "product_name": "Water", "period": "2017-03",
-    #                 "value": 1234.5, "group_code": "BEV" } ] }
-    #
-    # Instead of plan_id a new plan can be created with "plan_name".
     class SeriesController < BaseController
       def create
         plan = resolve_plan
@@ -29,7 +22,7 @@ module Api
                               plan_id: plan.id, issues: validation.issues.map(&:to_h))
         end
 
-        # A plan requested by name is only created once there is data to load.
+        # a plan requested by name only gets created once there's data to load
         plan.save! if plan.new_record?
         stats = SeriesIngest.new(plan, validation.valid_rows, mode: mode).call
         render status: :created, json: {

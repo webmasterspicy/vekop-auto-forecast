@@ -1,6 +1,5 @@
 module Api
   module V1
-    # GET /api/v1/products?plan_id=12 – products (master data) of a plan.
     class ProductsController < BaseController
       def index
         plan = find_plan

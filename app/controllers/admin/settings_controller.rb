@@ -1,5 +1,4 @@
 module Admin
-  # Master data: period settings and default parameters.
   class SettingsController < BaseController
     def show
       @values = AppSetting::DEFINITIONS.keys.index_with { |key| AppSetting.get(key) }

@@ -1,5 +1,3 @@
-# Product hierarchy (full tier): groups, manual assignment of products, group
-# seasonal settings and the aggregated (bottom-up) group forecast.
 class ProductGroupsController < ApplicationController
   before_action -> { load_scenario }
   before_action :load_group, only: %i[show edit update destroy seasonality]
@@ -51,7 +49,7 @@ class ProductGroupsController < ApplicationController
     redirect_to scenario_product_groups_path(@scenario), notice: "Group #{@group.code} has been deleted; its products are now ungrouped."
   end
 
-  # Manual assignment of products to groups (one form for the whole table).
+  # one form for the whole table
   def assign
     authorize @scenario, :manage_hierarchy?
     group_ids = @scenario.product_groups.ids

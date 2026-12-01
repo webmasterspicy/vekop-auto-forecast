@@ -1,7 +1,3 @@
-# Permissions on plans, including the demo/full tier limits:
-#   demo: one product series per plan, fully automatic forecasting
-#   full: product hierarchy, seasonal settings, manual correction, graphical planner, API
-# Archived plans are read-only for everybody.
 class ScenarioPolicy < ApplicationPolicy
   def index? = true
   def create? = true
@@ -15,7 +11,7 @@ class ScenarioPolicy < ApplicationPolicy
   def upload? = update?
   def run_forecast? = update?
 
-  # Adding a product by hand; the demo tier keeps its one-series limit.
+  # demo tier still keeps its one-series limit here
   def create_product?
     update? && (user.full? || record.products.count < AppSetting.get(:demo_max_products))
   end

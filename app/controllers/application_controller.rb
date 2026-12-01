@@ -42,7 +42,7 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  # Plans are always looked up through the signed-in user's own plans.
+  # always scope plans to the signed-in user's own
   def load_scenario(param = :scenario_id)
     @scenario = current_user.scenarios.find(params[param])
   end

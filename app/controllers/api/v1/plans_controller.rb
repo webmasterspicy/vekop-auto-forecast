@@ -1,13 +1,11 @@
 module Api
   module V1
     class PlansController < BaseController
-      # GET /api/v1/plans
       def index
         plans = current_user.scenarios.order(:status, :name).includes(:products)
         render json: plans.map { |plan| plan_json(plan) }
       end
 
-      # GET /api/v1/plans/:id/export(.csv)  – plan data as JSON (default) or CSV
       def export
         plan = current_user.scenarios.find(params[:id])
         data = ScenarioPlan.new(plan)

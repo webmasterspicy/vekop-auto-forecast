@@ -1,13 +1,8 @@
-# Ordering the full version: choose a period → confirm → the order waits for
-# payment and the pro-forma invoice is e-mailed (SubscriptionOrder). The
-# full version needs a complete company profile, because the pro-forma
-# invoice is issued to the company.
 class SubscriptionsController < ApplicationController
   before_action :require_complete_profile, only: %i[new create]
   before_action :load_subscription, only: %i[show cancel]
 
-  # Without a valid ?period= this is the period choice; with one it is the
-  # confirmation page.
+  # no ?period= yet means the period choice, otherwise the confirmation page
   def new
     if (pending = current_user.pending_subscription)
       return redirect_to subscription_path(pending),
@@ -31,7 +26,6 @@ class SubscriptionsController < ApplicationController
     redirect_to new_subscription_path, alert: e.message
   end
 
-  # The order and its pro-forma invoice (printable).
   def show
     authorize @subscription
   end

@@ -1,6 +1,3 @@
-# The user's own profile: contact details, the detailed company profile
-# needed for the full version, the subscription and its history, the
-# newsletter opt-in and the API token.
 class ProfilesController < ApplicationController
   def show
     @user = current_user
@@ -16,7 +13,7 @@ class ProfilesController < ApplicationController
   def update
     @user = current_user
     if @user.update(profile_params)
-      # Coming from the subscribe flow: continue with the order.
+      # came in from the subscribe flow, so continue with the order
       if (period = params[:subscribe].presence_in(BillingPeriod::KEYS)) && @user.profile_complete?
         redirect_to new_subscription_path(period: period), notice: "Your profile has been saved."
       else

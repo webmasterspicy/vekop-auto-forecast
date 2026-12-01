@@ -1,8 +1,6 @@
 module Api
   module V1
     class ForecastsController < BaseController
-      # POST /api/v1/forecasts  { "plan_id": 12, "horizon": 12, "product_codes": ["P-100"] }
-      # Queues a forecast run and returns its id; poll GET /api/v1/forecasts/:id.
       def create
         plan = find_plan
         return render_error(:conflict, "The plan is archived (read-only)") if plan.archived?
@@ -28,7 +26,6 @@ module Api
         render status: :accepted, json: run_json(run).merge(status_url: api_v1_forecast_url(run))
       end
 
-      # GET /api/v1/forecasts/:id – status and, when finished, the results.
       def show
         run = ForecastRun.joins(:scenario).where(scenarios: { user_id: current_user.id }).find(params[:id])
         json = run_json(run)

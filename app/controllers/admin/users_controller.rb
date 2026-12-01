@@ -1,10 +1,6 @@
 require "csv"
 
 module Admin
-  # User directory: list, create, edit, disable and unlock users, change tier
-  # and role, export the newsletter list. The tier normally follows the
-  # user's paid subscription (Admin → Subscriptions); setting it here by hand
-  # is a manual override that the subscription run leaves alone.
   class UsersController < BaseController
     before_action :load_user, except: %i[index new create newsletter_export]
 
@@ -32,8 +28,6 @@ module Admin
       @subscriptions = @user.subscriptions.newest_first
     end
 
-    # "Password sending": the account is created confirmed, and the user is
-    # e-mailed a link to set the password (AccountCreator).
     def new
       @user = User.new(tier: "demo", role: "user")
       authorize @user
@@ -76,15 +70,12 @@ module Admin
                     notice: "#{@user.email} has been #{@user.disabled? ? 'disabled' : 'enabled'}."
     end
 
-    # Unlocks an account locked after too many failed sign-ins.
     def unlock
       authorize @user
       @user.unlock_access!
       redirect_back fallback_location: admin_user_path(@user), notice: "#{@user.email} has been unlocked."
     end
 
-    # Confirmed, enabled users who opted in to the newsletter, for the
-    # newsletter tool.
     def newsletter_export
       authorize User
       csv = CSV.generate do |rows|

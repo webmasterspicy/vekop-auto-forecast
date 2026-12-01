@@ -1,5 +1,3 @@
-# User directory administration: only admins can list, create and change
-# users. Admins cannot disable or demote themselves.
 class UserPolicy < ApplicationPolicy
   def index? = user.admin?
   def show? = user.admin?

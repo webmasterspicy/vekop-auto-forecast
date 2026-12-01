@@ -1,7 +1,4 @@
 module Users
-  # Devise sign-in with a rate limit per IP address: at most 10 sign-in
-  # attempts in 3 minutes, on top of the account lock after 10 failed
-  # attempts (Devise :lockable).
   class SessionsController < Devise::SessionsController
     SIGN_IN_LIMIT = 10
     SIGN_IN_PERIOD = 3.minutes

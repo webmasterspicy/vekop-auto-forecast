@@ -1,4 +1,3 @@
-# CSV upload: validate first (row-level report), load on confirmation.
 class UploadsController < ApplicationController
   MAX_FILE_SIZE = 20.megabytes
 

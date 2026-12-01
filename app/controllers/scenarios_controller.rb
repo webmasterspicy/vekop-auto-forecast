@@ -1,4 +1,3 @@
-# Forecasting module: plans ("scenarios" in code).
 class ScenariosController < ApplicationController
   before_action :load_own_scenario, except: %i[index new create]
 
@@ -71,7 +70,11 @@ class ScenariosController < ApplicationController
       with_hierarchy: params[:with_hierarchy] == "1",
       archive_source: params[:archive_source] == "1" && @scenario.active?
     ).call
-    target = with_data ? scenario_path(copy) : new_scenario_upload_path(copy)
+    if with_data
+      target = scenario_path(copy)
+    else
+      target = new_scenario_upload_path(copy)
+    end
     redirect_to target, notice: "New plan \"#{copy.name}\" has been created from \"#{@scenario.name}\"."
   rescue ActiveRecord::RecordInvalid => e
     redirect_to copy_scenario_path(@scenario), alert: e.record.errors.full_messages.to_sentence

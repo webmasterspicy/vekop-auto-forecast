@@ -1,5 +1,4 @@
 module Admin
-  # Master data: units of measure.
   class UnitsController < BaseController
     before_action :load_unit, only: %i[edit update destroy]
 

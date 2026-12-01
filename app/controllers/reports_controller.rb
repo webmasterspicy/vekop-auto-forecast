@@ -1,5 +1,3 @@
-# Reporting module: KPI (expected turnover over an interval) and top lists,
-# as HTML, CSV and Excel.
 class ReportsController < ApplicationController
   def index
     @scenarios = current_user.scenarios.order(status: :asc, updated_at: :desc).includes(:products)
@@ -24,9 +22,7 @@ class ReportsController < ApplicationController
     end
   end
 
-  # Plan comparison: two of the user's plans (active or archived) side by
-  # side over one interval, as HTML, CSV and Excel. Without a second plan it
-  # shows the plan picker.
+  # two plans side by side; no second plan picked yet means show the picker
   def compare
     @scenarios = current_user.scenarios.order(status: :asc, updated_at: :desc)
     @scenario_a = compared_scenario(:a)
@@ -61,7 +57,6 @@ class ReportsController < ApplicationController
     "#{@scenario.name.parameterize}-#{kind}-#{@report.from.strftime('%Y%m')}-#{@report.to.strftime('%Y%m')}.#{ext}"
   end
 
-  # Both compared plans are looked up through the signed-in user's own plans.
   def compared_scenario(key)
     return nil if params[key].blank?
 

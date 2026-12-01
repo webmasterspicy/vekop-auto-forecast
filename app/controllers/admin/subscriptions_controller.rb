@@ -1,6 +1,4 @@
 module Admin
-  # Orders and subscriptions: find an order by its payment reference, record
-  # the bank transfer (→ active, user becomes full) or cancel.
   class SubscriptionsController < BaseController
     before_action :load_subscription, except: :index
 

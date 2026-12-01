@@ -1,9 +1,5 @@
 module Api
   module V1
-    # JSON REST API for ERP integration. Authentication is a per-user token
-    # (generated on the profile page) sent as
-    #   Authorization: Token token=<token>
-    # Only full-tier users can use the API.
     class BaseController < ActionController::API
       include ActionController::HttpAuthentication::Token::ControllerMethods
 

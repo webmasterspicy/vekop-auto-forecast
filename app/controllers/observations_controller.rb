@@ -1,6 +1,3 @@
-# Editing a product's monthly actuals by hand (in addition to CSV uploads and
-# the API): change or remove months and add new ones. Gaps inside the series
-# are filled by linear interpolation, as with uploads.
 class ObservationsController < ApplicationController
   before_action -> { load_scenario }
   before_action :load_product
@@ -12,7 +9,7 @@ class ObservationsController < ApplicationController
     @next_period = (@observations.last&.period || Date.current.beginning_of_month.prev_month).next_month
   end
 
-  # Add one month (or overwrite it if it exists).
+  # add one month, or overwrite it if it's already there
   def create
     period = SeriesValidator.parse_period(params[:period])
     value = SeriesValidator.parse_number(params[:value])
@@ -26,7 +23,6 @@ class ObservationsController < ApplicationController
                 notice: "#{period.strftime('%Y-%m')} saved. Run the forecast again to update the plan."
   end
 
-  # The whole table at once: changed values are saved, emptied months removed.
   def update_all
     submitted = params.fetch(:values, {}).permit!.to_h
     changes = {}
@@ -45,6 +41,7 @@ class ObservationsController < ApplicationController
     end
     return redirect_to(scenario_product_observations_path(@scenario, @product), alert: errors.to_sentence) if errors.any?
 
+    Rails.logger.debug([changes, "changes"].inspect)
     save_months(changes)
     redirect_to scenario_product_observations_path(@scenario, @product),
                 notice: "Actuals saved. Run the forecast again to update the plan."

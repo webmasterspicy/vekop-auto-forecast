@@ -1,5 +1,3 @@
-# Exports: plan data (CSV), raw data in the upload format (CSV) and the
-# forecast table (Excel). Charts are exported to PNG/PDF in the browser.
 class ExportsController < ApplicationController
   before_action -> { load_scenario }
   before_action -> { authorize @scenario, :export? }

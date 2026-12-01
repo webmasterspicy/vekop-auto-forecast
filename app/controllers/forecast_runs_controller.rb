@@ -1,4 +1,3 @@
-# Starting a forecast run (queued on Sidekiq) and following its progress.
 class ForecastRunsController < ApplicationController
   before_action -> { load_scenario }
 
