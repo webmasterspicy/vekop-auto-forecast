@@ -9,7 +9,8 @@ info:
     Authentication: a per-user API token, generated on the profile page
     (full tier only), sent as `Authorization: Token token=<token>`.
 basePath: /api/v1
-schemes: [http, https]
+# No host or schemes: clients (and the API explorer) use the host and scheme
+# this description was loaded from.
 consumes: [application/json]
 produces: [application/json]
 
@@ -18,7 +19,7 @@ securityDefinitions:
     type: apiKey
     in: header
     name: Authorization
-    description: "Token token=<your API token>"
+    description: "Enter `Token token=YOUR_API_TOKEN` (the token is on your profile page)."
 security:
   - ApiToken: []
 
@@ -40,20 +41,42 @@ paths:
             type: array
             items: { $ref: "#/definitions/Plan" }
         "401": { $ref: "#/responses/Unauthorized" }
+        "429": { $ref: "#/responses/TooManyRequests" }
         "403": { $ref: "#/responses/Forbidden" }
 
   /plans/{id}/export:
     get:
       tags: [plans]
       summary: Plan data (actuals, engine forecast, user corrections, plan values)
-      description: JSON by default; request `/plans/{id}/export.csv` for CSV.
-      produces: [application/json, text/csv]
+      description: JSON; request `/plans/{id}/export.csv` for CSV.
       parameters:
         - { name: id, in: path, required: true, type: integer }
       responses:
         "200":
           description: Plan export
           schema: { $ref: "#/definitions/PlanExport" }
+        "401": { $ref: "#/responses/Unauthorized" }
+        "429": { $ref: "#/responses/TooManyRequests" }
+        "403": { $ref: "#/responses/Forbidden" }
+        "404": { $ref: "#/responses/NotFound" }
+
+  /plans/{id}/export.csv:
+    get:
+      tags: [plans]
+      summary: Plan data as CSV
+      description: |
+        One row per product and month: `product_code, product_name, group_code, period, type
+        (actual/forecast), actual, engine_forecast, user_value, plan_value, trend_break, method, accuracy_pct`.
+      produces: [text/csv]
+      parameters:
+        - { name: id, in: path, required: true, type: integer }
+      responses:
+        "200":
+          description: Plan export (CSV)
+          schema: { type: string }
+        "401": { $ref: "#/responses/Unauthorized" }
+        "429": { $ref: "#/responses/TooManyRequests" }
+        "403": { $ref: "#/responses/Forbidden" }
         "404": { $ref: "#/responses/NotFound" }
 
   /series:
@@ -74,6 +97,9 @@ paths:
         "201":
           description: Data loaded
           schema: { $ref: "#/definitions/SeriesResult" }
+        "401": { $ref: "#/responses/Unauthorized" }
+        "429": { $ref: "#/responses/TooManyRequests" }
+        "403": { $ref: "#/responses/Forbidden" }
         "404": { $ref: "#/responses/NotFound" }
         "409": { $ref: "#/responses/Archived" }
         "422":
@@ -99,10 +125,14 @@ paths:
                 type: array
                 items: { type: string }
                 description: Forecast only these products (default all)
+            example: { plan_id: 12, horizon: 12 }
       responses:
         "202":
           description: Run queued
           schema: { $ref: "#/definitions/ForecastRun" }
+        "401": { $ref: "#/responses/Unauthorized" }
+        "429": { $ref: "#/responses/TooManyRequests" }
+        "403": { $ref: "#/responses/Forbidden" }
         "404": { $ref: "#/responses/NotFound" }
         "409": { $ref: "#/responses/Archived" }
         "422":
@@ -119,6 +149,9 @@ paths:
         "200":
           description: Run status (results included when status is "finished")
           schema: { $ref: "#/definitions/ForecastRun" }
+        "401": { $ref: "#/responses/Unauthorized" }
+        "429": { $ref: "#/responses/TooManyRequests" }
+        "403": { $ref: "#/responses/Forbidden" }
         "404": { $ref: "#/responses/NotFound" }
 
   /products:
@@ -133,6 +166,10 @@ paths:
           schema:
             type: array
             items: { $ref: "#/definitions/Product" }
+        "401": { $ref: "#/responses/Unauthorized" }
+        "429": { $ref: "#/responses/TooManyRequests" }
+        "403": { $ref: "#/responses/Forbidden" }
+        "404": { $ref: "#/responses/NotFound" }
 
   /groups:
     get:
@@ -146,8 +183,19 @@ paths:
           schema:
             type: array
             items: { $ref: "#/definitions/Group" }
+        "401": { $ref: "#/responses/Unauthorized" }
+        "429": { $ref: "#/responses/TooManyRequests" }
+        "403": { $ref: "#/responses/Forbidden" }
+        "404": { $ref: "#/responses/NotFound" }
 
 responses:
+  TooManyRequests:
+    description: "Rate limit exceeded: at most 300 requests per minute per API token (per IP address without a token). Retry after the number of seconds in the Retry-After header."
+    headers:
+      Retry-After:
+        type: integer
+        description: Seconds to wait
+    schema: { $ref: "#/definitions/Error" }
   Unauthorized:
     description: Missing or invalid API token
     schema: { $ref: "#/definitions/Error" }
@@ -209,6 +257,12 @@ definitions:
       data:
         type: array
         items: { $ref: "#/definitions/SeriesRow" }
+    example:
+      plan_id: 12
+      mode: append
+      data:
+        - { product_code: "P-100", product_name: "Mineral water 1.5l", period: "2017-01", value: 12450, group_code: "BEV" }
+        - { product_code: "P-100", product_name: "Mineral water 1.5l", period: "2017-02", value: 11870, group_code: "BEV" }
 
   SeriesResult:
     type: object
@@ -259,6 +313,11 @@ definitions:
       status: { type: string, enum: [ok, manual_required] }
       method: { type: string, enum: [ses, holt, ma_trend, ma_trend_seasonal, decomposition, holt_winters] }
       method_label: { type: string }
+      method_source:
+        type: string
+        enum: [auto, user, fallback]
+        description: "auto = chosen automatically; user = the method fixed in the forecast settings; fallback = the fixed method could not be used for this series (see method_note)"
+      method_note: { type: string }
       params: { type: object }
       accuracy: { type: number, description: "Hold-out error of the chosen method, percent" }
       accuracy_metric: { type: string, enum: [MAPE, sMAPE] }
@@ -332,6 +391,11 @@ definitions:
       group_code: { type: string }
       unit: { type: string }
       seasonality: { type: string, enum: [auto, seasonal, non_seasonal] }
+      method_setting:
+        type: string
+        enum: [auto, ses, holt, ma_trend, ma_trend_seasonal, decomposition, holt_winters]
+        description: Forecast method fixed in the product's settings (auto = most accurate)
+      history_start: { type: string, example: "2023-01", description: "Actuals before this month are ignored (null = all)" }
       observations: { type: integer }
       first_period: { type: string }
       last_period: { type: string }

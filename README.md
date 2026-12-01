@@ -31,9 +31,9 @@ a few minutes. Then:
 
 | Demo account | Password | What it shows |
 |---|---|---|
-| `full@example.com` | `password123` | Full tier: a 10-product sales plan with groups, seasonal settings, a trend-break correction, an archived plan, the algorithm benchmark plan, API token |
+| `full@example.com` | `password123` | Full tier with an annual subscription: a 10-product sales plan with groups, seasonal settings, a trend-break correction, an archived plan to compare with, the algorithm benchmark plan, API token |
 | `demo@example.com` | `password123` | Free demo tier: one product, fully automatic forecast |
-| `admin@example.com` | `password123` | Administrator: user directory, tiers and roles, master data |
+| `admin@example.com` | `password123` | Administrator: user directory, subscriptions and payments, tiers and roles, master data |
 
 These are local test values from `db/seeds.rb` (`SEED_PASSWORD` overrides the password).
 To start again from clean demo data, run `docker compose exec web bin/rails db:seed:replant`.
@@ -44,7 +44,7 @@ Sample files to upload are in [`data/samples`](data/samples).
 | # | Requirement (application section) | Where in the app | Code |
 |---|---|---|---|
 | 1 | Browser-based web app; cloud database + cloud app server; production and staging (8.2 C) | Server-rendered Rails app; Heroku + AWS RDS configuration | `config/environments/{production,staging}.rb`, `Procfile`, `app.json`, [deployment](docs/deployment.md) |
-| 2 | Quick registration, login, password recovery, automatic e-mails (8.2 C) | Register, confirm e-mail, sign in, reset password; welcome, upgrade, tier-change and "forecast ready" e-mails | Devise, `app/mailers` |
+| 2 | Quick registration, login, password sending and recovery, automatic e-mails (8.2 C) | Register, confirm e-mail, sign in, reset password; admin-created accounts get a set-password e-mail; welcome, pro-forma, payment, renewal, expiry, unlock and "forecast ready" e-mails | Devise, `AccountCreator`, `app/mailers` |
 | 3 | Free "demo" (one series, fully automatic) and paid "full" tier (8.2 A–B) | Tier flag per user; limits enforced in policies and on upload | `ScenarioPolicy`, `SeriesValidator#check_tier_limit` |
 | 4 | Common login and module shell; shared code for cross-module functions (8.2 C) | Dashboard with the Forecasting and Reporting modules | `layouts/application`, `DashboardController` |
 | 5 | Admin: users, permissions, master data (8.2 C) | Admin → User directory, Units, Settings | `app/controllers/admin` |
@@ -53,14 +53,19 @@ Sample files to upload are in [`data/samples`](data/samples).
 | 8 | Length-based method rules, seasonality, automatic selection of the most accurate method (8.2 C–E) | Product page: chosen method and every candidate's hold-out score | `lib/forecast_engine` |
 | 9 | Accuracy indicator with every forecast (8.2 C) | Traffic light + hold-out MAPE everywhere a forecast is shown | `AccuracyIndicator` |
 | 10 | Product hierarchy with aggregated group forecasts (8.2 B–C) | Plan → Product groups (one level of nesting, manual assignment, bottom-up totals) | `ProductGroupsController`, `ScenarioPlan#aggregate` |
-| 11 | Seasonal effects per product or group (8.2 C) | Auto / seasonal / non-seasonal, optional 12 user indices | `SeasonalitySettingsForm` |
-| 12 | Manual correction: overwrite values, trend breaks with re-adjustment (8.2 B–C) | Forecast table and chart on the product page | `PlanEditor`, `ForecastEngine::Adjustment` |
-| 13 | Graphical planner working both ways (8.2 B–C) | Drag points and trend lines; the table and chart stay in sync | `app/assets/javascripts/app/planner.js` |
+| 11 | Seasonal effects and basic forecast parameters per product or group, combined parameterisation (8.2 B–C) | Forecast settings: method (auto or fixed), seasonality, 12 user indices, "use history from"; products inherit from groups | `SeasonalitySettingsForm`, `ForecastEngine` `method:` |
+| 12 | Manual correction: overwrite values, trend breaks with re-adjustment; plan manually (8.2 B–C) | Forecast table and chart on the product page; add products and edit actuals by hand | `PlanEditor`, `ForecastEngine::Adjustment`, `ObservationsController` |
+| 13 | Graphical planner working both ways; user sets trend lines (8.2 B–C) | Drag points and trend lines (including the trend of the whole forecast); the table and chart stay in sync | `app/assets/javascripts/app/planner.js`, `PlanCalculator#lead_trend` |
 | 14 | Plan archiving, new plan with/without data and hierarchy, reopen (8.2 C) | Archive, Reopen (read-only), "New plan from this one" | `ScenarioCopier` |
-| 15 | KPI over an interval by product and group; top lists (8.2 C) | Reporting module | `ReportBuilder` |
-| 16 | Exports: CSV, Excel, charts in several formats (8.2 B–C) | CSV (plan, report, raw), Excel (forecast table, report), PNG and PDF for every chart | `Exporters`, `charts.js` |
-| 17 | API for ERP integration (8.2 C, 10) | `/api/v1` with per-user tokens; Swagger docs; sample ERP script | `app/controllers/api`, [docs/api](docs/api) |
-| 18 | Paid subscription, freemium (13 C) | Upgrade request on the profile; an admin sets the tier to full (no live payments) | `ProfilesController`, `Admin::UsersController` |
+| 15 | KPI over an interval by product and group; top lists; summaries continuously visible (8.2 B–C) | Reporting module; plan summary on the plan page | `ReportBuilder`, `scenarios/_summary` |
+| 16 | Exports: CSV, Excel, charts in several formats (8.2 B–C) | CSV (plan, report, raw, comparison), Excel (forecast table, report, comparison), PNG and PDF for every chart | `Exporters`, `charts.js` |
+| 17 | API for ERP integration, with developer assistance (8.2 C, 10, 13 A) | `/api/v1` with per-user tokens; Swagger docs and interactive explorer; sample ERP script | `app/controllers/api`, [docs/api](docs/api) |
+| 18 | Paid monthly subscription, freemium with monthly/quarterly/annual options (12, 13 C) | Pricing page, orders with a pro-forma invoice (bank transfer), admin records payments, reminders and expiry (no live card payments) | `SubscriptionOrder`, `PaymentRecorder`, `SubscriptionMaintenance` |
+| 19 | Forecast "easy to interpret" (12) | "The forecast in plain words" on every product page | `ForecastNarrative` |
+| 20 | Evaluating plans and scenarios (12) | Compare two plans by product, group and month | `PlanComparison` |
+| 21 | Secure web interface (12) | Account lockout, sign-in and API rate limits, owner-only access | Devise `:lockable`, `rate_limit` |
+| 22 | Project landing page publishing the results (8.4) | Public `/project` page with the algorithm test results computed live | `AlgorithmBenchmark` |
+| 23 | Newsletter for registered users (13 C) | Opt-in at registration and on the profile; admin CSV export | `Admin::UsersController#newsletter_export` |
 
 The [functional specification](docs/functional_specification.md) describes each module
 in detail.
@@ -161,7 +166,7 @@ terminal. `DB_HOST`, `DB_USER`, `DB_PASSWORD` and `REDIS_URL` override the defau
 
 ## Licence of components
 
-All components are open source: Rails, Devise, Pundit, Kaminari, Puma, jQuery,
-Bootstrap, Chart.js, chartjs-plugin-dragdata, jsPDF and caxlsx under MIT; PostgreSQL
-under the PostgreSQL licence; Redis 7.2 under BSD-3-Clause; Sidekiq (open-source
-edition) under LGPL-3.0.
+All components are open source: Rails, Devise, Pundit, Kaminari, Puma, sidekiq-cron,
+jQuery, Bootstrap, Chart.js, chartjs-plugin-dragdata, jsPDF and caxlsx under MIT;
+Swagger UI (swagger-ui-dist) under Apache-2.0; PostgreSQL under the PostgreSQL licence;
+Redis 7.2 under BSD-3-Clause; Sidekiq (open-source edition) under LGPL-3.0.

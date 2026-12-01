@@ -53,6 +53,8 @@ async function openProduct(page, planUrl, code) {
   await shot(page, '01_landing');
   await page.goto(`${BASE}/users/sign_up`);
   await shot(page, '02_register', { fullPage: false });
+  await page.goto(`${BASE}/pricing`);
+  await shot(page, '29_pricing');
 
   // ---- full tier ------------------------------------------------------------
   await signIn(page, 'full@example.com');
@@ -85,6 +87,16 @@ async function openProduct(page, planUrl, code) {
   await openProduct(page, planUrl, 'P-320');
   await shot(page, '12_manual_planning', { fullPage: false });
 
+  await openProduct(page, planUrl, 'P-220');
+  await Promise.all([page.waitForNavigation(), page.click('a:has-text("Edit actuals")')]);
+  await shot(page, '25_edit_actuals', { fullPage: false });
+
+  await page.goto(`${BASE}/reporting/compare`);
+  await page.selectOption('select[name="a"]', { label: 'Sales plan 2027' });
+  await page.selectOption('select[name="b"]', { label: 'Sales plan 2026 (closed)' });
+  await Promise.all([page.waitForNavigation(), page.click('input[type=submit][value="Compare"]')]);
+  await shot(page, '26_plan_comparison');
+
   await page.goto(`${planUrl}/groups`);
   await shot(page, '13_hierarchy');
   await Promise.all([page.waitForNavigation(), page.click('a:text-is("BEV")')]);
@@ -95,10 +107,23 @@ async function openProduct(page, planUrl, code) {
 
   await page.goto(`${BASE}/api-docs`);
   await shot(page, '16_api_docs');
+  await page.goto(`${BASE}/api-docs/explorer`);
+  await page.waitForSelector('.opblock', { timeout: 15000 });
+  await shot(page, '27_api_explorer', { fullPage: false });
+  await page.goto(`${BASE}/project`);
+  await shot(page, '28_project_page');
 
   await page.goto(`${BASE}/plans`);
   await Promise.all([page.waitForNavigation(), page.click('a:text-is("Copy as new plan")')]);
   await shot(page, '17_copy_plan', { fullPage: false });
+
+  // pro-forma invoice of the seeded annual subscription
+  await page.goto(`${BASE}/profile`);
+  const proForma = await page.$('a[href^="/subscriptions/"]');
+  if (proForma) {
+    await page.goto(BASE + await proForma.getAttribute('href'));
+    await shot(page, '30_pro_forma');
+  }
 
   // ---- demo tier --------------------------------------------------------------
   await signOut(context);
@@ -117,6 +142,8 @@ async function openProduct(page, planUrl, code) {
   await shot(page, '21_admin_overview');
   await page.goto(`${BASE}/admin/users`);
   await shot(page, '22_admin_users');
+  await page.goto(`${BASE}/admin/subscriptions`);
+  await shot(page, '31_admin_subscriptions');
   await page.goto(`${BASE}/admin/settings`);
   await shot(page, '23_admin_settings');
 

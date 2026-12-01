@@ -20,23 +20,19 @@ Contents
 
 ## 1. Users and versions
 
-| | Demo (free) | Full (monthly subscription) |
+| | Demo (free) | Full (monthly, quarterly or annual subscription) |
 |---|---|---|
 | Registration | e-mail and password, e-mail confirmation | the same, plus a detailed company profile |
 | Products per plan | one product series | unlimited |
-| Forecast | fully automatic (the engine decides everything) | automatic, plus seasonal settings per product or group |
+| Forecast | fully automatic (the engine decides everything) | automatic, plus forecast settings (method, seasonality, history) per product or group |
 | Product hierarchy, group forecasts | – | yes |
 | Manual correction, trend breaks, graphical planner | – (view only) | yes |
-| Reports and exports (CSV, Excel, PNG, PDF) | yes | yes |
+| Reports, plan comparison and exports (CSV, Excel, PNG, PDF) | yes | yes |
 | API access | – | yes |
 
-A demo user requests the full version on the profile page, after completing the
-company profile. The administrators receive the request by e-mail. An administrator
-sets the account's tier to *full*. The prototype has no live payments, so this step
-stands in for the subscription payment (13 C). The user is notified by e-mail.
-
-Roles: **user** and **admin**. Administrators also have the admin area. Accounts can be
-disabled, and disabled accounts cannot sign in.
+The full version is a paid subscription (section 2.4). Roles: **user** and **admin**.
+Administrators also have the admin area. Accounts can be disabled, and disabled
+accounts cannot sign in.
 
 ## 2. Basic functions
 
@@ -67,36 +63,107 @@ authentication and permissions, charts and exports, and the read model of a plan
 | Registration | Name, optional company, e-mail and password (8+ characters). A confirmation e-mail is sent; the account can sign in after confirming. |
 | Login | E-mail and password, "remember me". |
 | Password recovery | "Forgot your password?" sends a reset link valid for 6 hours. A notification is sent when the password changes. |
-| Automatic e-mails | Confirmation, welcome (after confirmation), password reset and change, upgrade request received (to the user), upgrade request (to admins), tier changed, forecast ready / failed. |
+| Password sending | An administrator can create an account (section 2.5). The user receives a "Your account has been created" e-mail with a link to set their own password, valid for 6 hours; after that, "Forgot your password?" sends a new one. |
+| Newsletter | Registration and the profile form have a newsletter opt-in checkbox. The time of the opt-in is stored and cleared on opt-out. |
+| Automatic e-mails | Confirmation, welcome (after confirmation), password reset and change, account created (password setup), account unlock, pro-forma invoice, payment received, renewal reminder, subscription expired or cancelled, new order (to admins), tier changed, forecast ready / failed. |
 
 E-mails are sent in the background. In development they are not delivered but can be
 read at `/letter_opener`.
 
 ![Registration](screenshots/02_register.png)
 
-### 2.4 Profile and upgrade
+### 2.4 Profile, pricing and subscription (8.2 B, 13 C)
 
 The profile shows the account and the detailed company profile: company, job title,
 phone, address, tax number, industry, company size and ERP system. Fields marked * are
-required for the full version. A demo user can request the full version once the
-profile is complete. A full user generates or revokes the API token here.
+required for the full version. A full user generates or revokes the API token here. The
+profile also shows the subscription and its history.
 
-![Profile and upgrade](screenshots/20_profile_upgrade.png)
+**Pricing.** The full version is a subscription with monthly (1 month), quarterly (3
+months) and annual (12 months) periods, the freemium model of the business plan. Prices
+and their currency are admin master data (Admin → Settings → Subscription and payment;
+defaults 9 900 / 26 900 / 99 000 HUF). The public **Pricing** page (navigation bar and
+landing page) compares the free Demo with the Full version. It shows each period's
+price, its monthly equivalent and the saving against the monthly price, plus a feature
+table.
+
+**Ordering.** There are no live card payments: payment is by bank transfer against a
+pro-forma invoice. A signed-in user with a complete company profile chooses a period and
+confirms the order. Users without a complete profile are sent to the profile form first
+and then return to their order. The order waits for payment with a unique payment
+reference (AF-<year>-<6 digits>). The user receives a pro-forma invoice by e-mail with
+the amount, period, reference, due date, seller and bank details and payment
+instructions, and the administrators are notified. A user can cancel an order until it
+is paid. Only one order can wait for payment at a time. An order placed during an
+active subscription is a renewal: it starts the day after the current period ends, or
+on the payment date if that is later. There is no automatic renewal. The data model
+(`payment_method`, `PaymentRecorder`) lets a payment gateway be added later.
+
+**Payment and expiry.** An administrator records the payment (section 2.5), which
+activates the subscription and sets the account to *full*. A daily job (sidekiq-cron,
+`config/schedule.yml`, 06:15 Budapest time; on Heroku Scheduler
+`bin/rails subscriptions:maintain`) e-mails a renewal reminder 7 days before a
+subscription ends. After the last day it marks the subscription expired and moves the
+user back to demo, with an e-mail, unless another paid subscription covers today.
+Accounts an administrator set to *full* by hand without a subscription are never changed
+by the job.
+
+![Pricing](screenshots/29_pricing.png)
+![Pro-forma invoice](screenshots/30_pro_forma.png)
+![Profile with subscription](screenshots/20_profile_upgrade.png)
 
 ### 2.5 Admin: users, permissions, master data (8.2 C)
 
 | Screen | Functions |
 |---|---|
-| Overview | Number of users by tier, pending upgrade requests, active and archived plans, forecast runs in the last 30 days. |
-| User directory | Search by name, e-mail or company; filter by tier, role and status; edit user details; change tier (demo/full) and role (user/admin); disable or enable an account. Admins cannot disable or demote themselves. |
+| Overview | Number of users by tier, orders waiting for payment, active and archived plans, forecast runs in the last 30 days. |
+| User directory | Search by name, e-mail or company; filter by tier, role, status (disabled, locked, waiting for payment) and newsletter; create a user (the user is e-mailed a link to set the password); edit user details; change tier (demo/full) and role (user/admin) by hand; disable or enable an account; unlock a locked account; subscription history; "Export newsletter list (CSV)" with the confirmed, enabled subscribers. Admins cannot disable or demote themselves. |
+| Subscriptions | Orders by status, searchable by payment reference, e-mail, name or company; a warning while the bank account is not set. "Record payment" (date, note) activates an order: it starts on the payment date, or the day after the user's current paid period ends; the tier becomes full and the user is e-mailed. An order, or a paid subscription, can be cancelled; for a paid one the user returns to demo unless another paid subscription covers today. |
 | Units | Units of measure (master data) that can be assigned to products. |
-| Settings | Default and maximum horizon, product series per plan on the demo tier, accuracy indicator limits, first month of the fiscal year, currency. |
-| Background jobs | Sidekiq web UI with queues, running and failed jobs. |
+| Settings | Default and maximum horizon, product series per plan on the demo tier, accuracy indicator limits, first month of the fiscal year, currency; subscription prices and currency, payment due days, seller and bank details, payment instructions. |
+| Background jobs | Sidekiq web UI with queues, running and failed jobs, and the recurring jobs (Cron tab). |
 
 The application's "Active Directory" is this user and role directory (see section 8).
 
 ![User directory](screenshots/22_admin_users.png)
+![Subscriptions](screenshots/31_admin_subscriptions.png)
 ![Settings](screenshots/23_admin_settings.png)
+
+### 2.6 Security (12)
+
+The application has to be "accessible through a web interface and secure":
+
+- HTTPS only in production; passwords stored with bcrypt; e-mail confirmation before
+  the first sign-in; disabled accounts cannot sign in.
+- **Account lockout:** an account locks after 10 failed sign-ins, and the 9th failure
+  shows a last-attempt warning. The user gets an unlock link by e-mail ("Didn't receive
+  unlock instructions?" resends it), and the account unlocks by itself after one hour.
+  Administrators see locked accounts and can unlock them.
+- **Rate limits:** sign-in is limited to 10 attempts per IP address in 3 minutes (HTTP
+  429 with a message on the sign-in form). The API is limited to 300 requests per minute
+  per token, or per IP address without a token: HTTP 429 with a JSON `error` and
+  `Retry-After: 60`.
+- Every plan is reachable only by its owner (Pundit policies); API tokens are per user
+  and can be revoked.
+
+### 2.7 Public project and results page (8.4)
+
+"We will also create a landing page for the project on which we will publish the
+results." `/project` needs no login and is linked from the landing page and the footer.
+It shows:
+
+- the project title, the number VEKOP-2.1.7-15 and the beneficiary, Spicy Analytics Kft.;
+- the aim, and the result: the prototype and its modules;
+- the forecasting approach: length categories and candidate methods, seasonality,
+  automatic selection and the accuracy indicator;
+- the algorithm test results, computed live by the forecast engine from
+  `data/samples/air_passengers.csv` and `benchmark_series.csv` (horizon 12, automatic
+  seasonality). Per series it shows n, category, seasonality, hold-out, each candidate's
+  score, the selected method and its accuracy, plus a summary and the selected methods
+  by length category. The result is cached and recalculated when the data or the engine
+  changes.
+
+![Project and results](screenshots/28_project_page.png)
 
 ## 3. Forecasting module
 
@@ -178,25 +245,37 @@ results by month.
 ![Hierarchy](screenshots/13_hierarchy.png)
 ![Group forecast](screenshots/14_group_forecast.png)
 
-### 3.5 Seasonal effects (8.2 C) – full version
+### 3.5 Forecast settings: seasonal effects and basic parameters (8.2 B–C) – full version
 
-For every product and group:
+The application asks for "the basic parameters that influence the forecast, with
+per-product and combined parameterisation (e.g. setting seasonal effects for a product
+group)". Every product and every group has **forecast settings**:
 
-- **Auto**: the engine tests for seasonality when there are at least 24 months.
-- **Seasonal** / **Non-seasonal**: the user decides.
-- Optionally **12 monthly indices** entered by the user. They are normalised to average
-  1 and override the computed ones.
+| Setting | Values | Effect |
+|---|---|---|
+| Method | Auto (most accurate) or one of the six methods | Auto: the engine picks the method with the smallest hold-out error. A fixed method is used when the length rules allow it for the series; all methods are still scored so the user can compare. If the fixed method cannot be used (e.g. Holt-Winters for a non-seasonal series), the engine falls back to automatic selection and says why. |
+| Seasonality | Auto / Seasonal / Non-seasonal | Auto: the engine tests for seasonality when there are at least 24 months. |
+| Monthly indices | optional, 12 numbers | Entered by the user, normalised to average 1, override the computed ones (needs "Seasonal"). |
+| Use history from | a month, or empty | Actuals before this month are ignored, e.g. after a listing change or a structural break. |
 
-A product set to *Auto* inherits its group's setting, and the group inherits from its
-parent. User indices are inherited the same way. Settings take effect at the next
-forecast run. Demo forecasts are always fully automatic.
+Combined parameterisation: a product set to *Auto* (or with an empty history start)
+inherits its group's setting, and a group inherits from its parent. User indices are
+inherited the same way. The forms show which values are inherited. Settings take effect
+at the next forecast run. Demo forecasts are always fully automatic.
 
 ### 3.6 Results, calculation and manual correction (8.2 C) – correction in the full version
 
 The product page shows:
 
+- **The forecast in plain words**: a short explanation for users without statistical
+  training: the expected total for the horizon and the change against the same months a
+  year earlier, which method was used and why (or that it was fixed in the settings),
+  how accurate it was on the hold-out months, the seasonal peak and low month, the
+  monthly range, the effect of the user's corrections and trend breaks, and any ignored
+  history.
 - **Accuracy indicator**: traffic light and the hold-out error of the chosen method.
-- **Method and parameters** (e.g. α, β, γ), series length and category, the
+- **Method and parameters** (e.g. α, β, γ), whether the method was chosen automatically,
+  set by the user or a fallback, series length and category, the history used, the
   seasonality decision with its source and test statistics, and the hold-out length.
 - **"Why this method?"**: every candidate method with its hold-out score; the winner
   is highlighted.
@@ -216,14 +295,18 @@ Corrections:
 
 ### 3.7 Graphical planning interface (8.2 B–C) – full version
 
-The chart shows the **actuals**, the **engine forecast** (dashed), the **plan** and, for
-every trend break, its **trend line** with a vertical marker. It works both ways:
+The chart shows the **actuals**, the **engine forecast** (dashed), the **plan**, the
+**trend line** of the plan (the whole horizon, or up to the first trend break) and, for
+every trend break, the trend line of its segment with a vertical marker. The
+application asks that "the user can set the trend lines for individual products
+manually, and the product automatically adjusts the forecast figures accordingly", and
+the reverse. It works both ways:
 
 | Mode | On the chart | Effect |
 |---|---|---|
-| Move points | drag a plan point | that month's value is overwritten (in a break segment the line is re-fitted) |
+| Move points | drag a plan point | that month's value is overwritten (in a break segment the line is re-fitted and redrawn) |
 | Trend break | click a forecast month | sets or removes a break there |
-| Trend line | drag either end of a break's trend line | the segment's values are derived from the line |
+| Trend line | drag either end of a trend line | the months the line covers are recalculated from it (seasonal indices kept); moving the plan's own trend line adds a break at its first month |
 | (table) | type a value or tick "trend break" | the chart is redrawn |
 
 Every change is saved immediately and recalculated on the server, then the chart and
@@ -237,12 +320,33 @@ table (or uses trend breaks).
 
 ![Manual planning](screenshots/12_manual_planning.png)
 
-### 3.8 Plan archiving (8.2 C)
+### 3.8 Manual planning: products and actuals by hand (8.2 C)
+
+"Through the interface the user can also plan manually":
+
+- **Add product** (plan page): code, name, group and unit, without any upload, e.g. for
+  a new product without history. The demo version keeps its one-product limit.
+- **Edit actuals** (product page): the monthly actuals in a table. Change a value, empty
+  a field to remove the month, or add a month. Gaps inside the series are filled by
+  linear interpolation, as with uploads. Changes take effect at the next forecast run.
+- A product with fewer than 3 months of actuals gets empty plan months at the next run,
+  and the user enters its plan in the table or on the chart.
+
+![Editing actuals](screenshots/25_edit_actuals.png)
+
+### 3.9 Plan summary (8.2 B)
+
+"Simple summaries and report information on the plan as a whole are continuously
+visible": once a plan has a forecast, the plan page shows a **plan summary**. It gives
+the expected turnover for the forecast horizon in total and by product group, next to
+the same months a year earlier, with the change. A link leads to the full report.
+
+### 3.10 Plan archiving (8.2 C)
 
 - **Archive**: the plan becomes read-only. It keeps its data, results and corrections.
 - **Reopen**: archived plans can be opened, viewed, reported and exported at any time.
 - **New plan from this one**: copies the plan, optionally keeping the **base data**
-  (products and actuals) and/or the **hierarchy** (groups, assignments, seasonal
+  (products and actuals) and/or the **hierarchy** (groups, assignments, forecast
   settings), and optionally archives the source. Forecast results are not copied.
 - **New plan**: an empty plan without data or hierarchy.
 
@@ -306,7 +410,29 @@ Top 10 **rising** and **falling** products (change vs the previous year), top pr
 | Plan data | CSV | Actuals and forecast rows per product and month: engine value, user value, plan value, trend break, method, accuracy |
 | Raw data | CSV | The plan's actuals in the upload format, so they can be edited and uploaded again |
 | Report | CSV, Excel | KPI table and top lists for the selected interval |
-| Charts | PNG, PDF | Every chart (plan, product, group, report) has PNG and PDF buttons |
+| Plan comparison | CSV, Excel | Plan A vs plan B by product, group and in total, with difference and difference %; monthly totals |
+| Charts | PNG, PDF | Every chart (plan, product, group, report, comparison) has PNG and PDF buttons |
+
+### 5.4 Plan comparison (scenarios)
+
+The application expects planners to spend their time "evaluating the plan, scenarios
+and fine-tuning". Two plans of the same user, active or archived, are compared over one
+month interval. The comparison opens from a plan's report ("Compare with another
+plan…") or from the Reporting list ("Compare plans" / "Compare…").
+
+By default the interval is the months both plans forecast. Without a common month it
+falls back to plan A's forecast months, then plan B's, then the months after plan A's
+last actual. The user can choose any interval.
+
+The page shows the expected turnover of plan A and plan B in total, by product group
+(matched by group code) and by product (matched by product code), with the difference
+B − A and the difference as a % of plan A. Products and groups in only one plan are
+listed and marked "only in A" or "only in B". They count as zero in the other plan, and
+no % is calculated for them. Each month uses the actual where there is one and the plan
+otherwise, the same rule as the KPI report. A chart shows both plans' monthly totals.
+Only the signed-in user's own plans can be compared.
+
+![Plan comparison](screenshots/26_plan_comparison.png)
 
 ## 6. API for ERP integration
 
@@ -329,20 +455,33 @@ Full description: [api/swagger.yaml](api/swagger.yaml) (OpenAPI 2.0, also served
 
 ![API documentation page](screenshots/16_api_docs.png)
 
+**API explorer ("developer assistance", 13 A).** The interactive explorer
+(`/api-docs/explorer`, linked from the API documentation page) shows `/api/v1/swagger`
+in Swagger UI 5.32.15, vendored under `public/vendor/swagger-ui`. A developer clicks
+**Authorize**, enters `Token token=…`, and can call every endpoint from the browser
+against their own plans. Requests go to the same server, with no external validator.
+
+![API explorer](screenshots/27_api_explorer.png)
+
+The forecast results in the API also report `method_source` and `method_note` (automatic,
+fixed by the user, or fallback), and products report their `method_setting` and
+`history_start`.
+
 ## 7. Data model
 
 | Table | Purpose / key fields |
 |---|---|
-| `users` | e-mail, encrypted password, name, company and profile, tier (demo/full), role (user/admin), disabled, api_token |
+| `users` | e-mail, encrypted password, name, company and profile, tier (demo/full), role (user/admin), disabled, lockout (failed attempts, locked at), newsletter opt-in, api_token |
 | `scenarios` | plans: user, name, horizon, status (active/archived), copied_from |
-| `product_groups` | scenario, code, name, parent, seasonality setting |
-| `products` | scenario, group, unit, code, name, seasonality setting |
+| `product_groups` | scenario, code, name, parent, seasonality setting, method setting, history start |
+| `products` | scenario, group, unit, code, name, seasonality setting, method setting, history start |
 | `observations` | product, period (month start), value, interpolated flag |
 | `seasonal_indices` | product or group, month 1–12, index, source (user/computed) |
 | `uploads` | scenario, file name, separator, mode, rows ok/failed, error report, series summary |
 | `forecast_runs` | scenario, status, horizon, progress, job id, times, error |
-| `forecast_results` | run, product, method, parameters, accuracy and metric, length category, seasonality decision, candidate scores |
+| `forecast_results` | run, product, method and its source (auto/user/fallback), parameters, accuracy and metric, length category, history start used, seasonality decision, candidate scores |
 | `forecast_values` | result, period, engine value, user value, trend break |
+| `subscriptions` | user, billing period, amount and currency, payment reference, status (pending payment / active / expired / cancelled), payment method, ordered, due, paid, start and end dates |
 | `units`, `app_settings` | master data |
 
 ## 8. Interpretations of the application
@@ -354,5 +493,5 @@ Full description: [api/swagger.yaml](api/swagger.yaml) (OpenAPI 2.0, also served
 | The Reporting module described with the same words as the Forecasting module | The detailed Reporting description is followed: KPIs, top lists, exports. |
 | XLS export (demo) and CSV export (Reporting) | Both: Excel for tables, CSV for raw and plan data. |
 | Forecasts for food, pharma, fuel, electricity, gas, cash | Generic monthly time series; no domain-specific logic. |
-| Paid monthly subscription | A tier flag set by an administrator; no live payments. |
+| Paid monthly subscription; freemium with monthly, quarterly and annual options | Subscriptions for 1, 3 or 12 months, paid by bank transfer against a pro-forma invoice and recorded by an administrator; no live card payments. An administrator can still set the tier by hand. |
 | The 3 / 12 / 24 point rules | The prototype works on monthly periods. |
