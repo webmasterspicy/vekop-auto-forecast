@@ -1,0 +1,77 @@
+<% content_for :title, "Product groups" %>
+<% breadcrumb ["Dashboard", root_path], ["Forecasting", scenarios_path], [@scenario.name, scenario_path(@scenario)], ["Product groups"] %>
+<% can_manage = policy(@scenario).manage_hierarchy? %>
+
+<div class="page-header">
+  <% if can_manage %>
+    <%= link_to new_scenario_product_group_path(@scenario), class: "btn btn-primary pull-right" do %><%= glyph "plus" %> New group<% end %>
+  <% end %>
+  <h1>Product hierarchy <small><%= @scenario.name %></small></h1>
+</div>
+
+<% unless current_user.full? %>
+  <div class="alert alert-info">Product groups are part of the full version.</div>
+<% end %>
+
+<div class="row">
+  <div class="col-md-5">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">Groups</h3></div>
+      <table class="table table-condensed">
+        <thead><tr><th>Group</th><th class="num">Products</th><th>Seasonality</th><th></th></tr></thead>
+        <tbody>
+          <% @groups.select { |g| g.parent_id.nil? }.each do |group| %>
+            <% [group, *group.children].each do |g| %>
+              <tr>
+                <td style="<%= 'padding-left: 25px' if g.parent_id %>">
+                  <%= glyph(g.parent_id ? "menu-right" : "folder-open") %>
+                  <%= link_to g.code, scenario_product_group_path(@scenario, g) %> <span class="muted"><%= g.name %></span>
+                </td>
+                <td class="num"><%= @products.count { |p| p.product_group_id == g.id } %></td>
+                <td class="small"><%= g.seasonality_setting.humanize %><%= " + indices" if g.own_user_indices %></td>
+                <td class="text-right nowrap">
+                  <% if can_manage %>
+                    <%= link_to "Edit", edit_scenario_product_group_path(@scenario, g), class: "btn btn-xs btn-default" %>
+                    <%= link_to "Delete", scenario_product_group_path(@scenario, g), method: :delete, class: "btn btn-xs btn-danger",
+                                data: { confirm: "Delete group #{g.code}? Its products become ungrouped." } %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          <% end %>
+          <% if @groups.empty? %>
+            <tr><td colspan="4" class="muted">No groups yet. Groups can also come from the <code>group_code</code> column of the upload.</td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">One level of nesting: a group can belong to a top-level group. Group forecasts are the sum of their
+      products' forecasts (bottom-up), including the products of sub-groups.</p>
+  </div>
+
+  <div class="col-md-7">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">Assign products</h3></div>
+      <%= form_with url: assign_scenario_product_groups_path(@scenario), method: :patch do %>
+        <table class="table table-condensed table-striped table-compact">
+          <thead><tr><th>Product</th><th>Group</th></tr></thead>
+          <tbody>
+            <% @products.each do |product| %>
+              <tr>
+                <td><strong><%= product.code %></strong> <%= product.name %></td>
+                <td style="width: 50%">
+                  <%= select_tag "assignments[#{product.id}]",
+                                 options_for_select(@groups.map { |g| [g.parent_id ? "  └ #{g.code} – #{g.name}" : "#{g.code} – #{g.name}", g.id] }, product.product_group_id),
+                                 include_blank: "– none –", class: "form-control input-sm", disabled: !can_manage %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+        <% if can_manage && @products.any? %>
+          <div class="panel-footer"><%= submit_tag "Save assignments", class: "btn btn-primary btn-sm" %></div>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>

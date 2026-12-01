@@ -1,0 +1,4 @@
+<% content_for :title, "New group" %>
+<% breadcrumb ["Forecasting", scenarios_path], [@scenario.name, scenario_path(@scenario)], ["Product groups", scenario_product_groups_path(@scenario)], ["New"] %>
+<div class="page-header"><h1>New product group</h1></div>
+<%= render "form", group: @group %>

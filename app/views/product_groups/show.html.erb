@@ -1,0 +1,65 @@
+<% content_for :title, "Group #{@group.code}" %>
+<% breadcrumb ["Forecasting", scenarios_path], [@scenario.name, scenario_path(@scenario)], ["Product groups", scenario_product_groups_path(@scenario)], [@group.code] %>
+
+<div class="page-header">
+  <h1><%= @group.code %> <small><%= @group.name %></small></h1>
+  <p class="text-muted">
+    <% if @group.parent %>Part of <%= link_to @group.parent.to_s, scenario_product_group_path(@scenario, @group.parent) %> &middot; <% end %>
+    <% if @group.children.any? %>Sub-groups: <%= safe_join(@group.children.map { |c| link_to(c.code, scenario_product_group_path(@scenario, c)) }, ", ") %> &middot; <% end %>
+    <%= pluralize(@members.size, "product") %> &middot; group forecast = sum of the products' plans
+  </p>
+</div>
+
+<div class="row">
+  <div class="col-md-8">
+    <% if @members.any? %>
+      <%= line_chart_panel series_chart_data(@series), id: "chart-group", title: "Group #{@group.code}",
+                           subtitle: "aggregated bottom-up", filename: "#{@scenario.name}-group-#{@group.code}".parameterize %>
+    <% end %>
+
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">Products in the group</h3></div>
+      <table class="table table-condensed table-striped table-numbers">
+        <thead><tr><th>Product</th><th>Method</th><th>Accuracy</th><th class="num">Plan total</th></tr></thead>
+        <tbody>
+          <% @members.each do |product| %>
+            <% result = @plan.result_for(product) %>
+            <tr>
+              <td><%= link_to product.code, scenario_product_path(@scenario, product) %> <%= product.name %></td>
+              <td class="small"><%= result ? (result.manual_required? ? "manual" : result.method_label) : "–" %></td>
+              <td><%= accuracy_badge(result) if result %></td>
+              <td class="num"><%= fmt_value(@plan.plan_for(product).values.compact.sum) %></td>
+            </tr>
+          <% end %>
+          <tr class="active">
+            <th colspan="3">Group total</th>
+            <th class="num"><%= fmt_value(@series[:plan].values.sum) %></th>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <% if @series[:plan].any? %>
+      <div class="panel panel-default">
+        <div class="panel-heading"><h3 class="panel-title">Group forecast by month</h3></div>
+        <div class="plan-table">
+          <table class="table table-condensed table-compact table-numbers">
+            <thead><tr><th>Period</th><th class="num">Engine forecast (sum)</th><th class="num">Plan (sum)</th></tr></thead>
+            <tbody>
+              <% @series[:plan].keys.sort.each do |period| %>
+                <tr><td><%= period_label(period) %></td><td class="num"><%= fmt_value(@series[:engine][period]) %></td><td class="num"><strong><%= fmt_value(@series[:plan][period]) %></strong></td></tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="col-md-4">
+    <%= render "shared/seasonality_form", owner: @group, url: seasonality_scenario_product_group_path(@scenario, @group),
+               editable: policy(@scenario).adjust_seasonality? %>
+    <p class="small muted">The group's setting applies to every product whose own setting is "Auto". User indices
+      entered here are used for products without their own indices.</p>
+  </div>
+</div>

@@ -1,0 +1,41 @@
+<%# Seasonal settings for a product or group. Locals: owner, url, editable, computed (opt) %>
+<% own = owner.own_user_indices %>
+<% computed = local_assigns[:computed] %>
+<div class="panel panel-default" id="seasonality">
+  <div class="panel-heading"><h3 class="panel-title">Seasonal effects</h3></div>
+  <div class="panel-body">
+    <% if editable %>
+      <%= form_with url: url, method: :patch, class: "js-seasonality-form" do %>
+        <div class="form-group">
+          <%= label_tag :seasonality_setting, "Seasonality" %>
+          <%= select_tag :seasonality_setting, options_for_select(SeasonalSettings::SETTINGS.map { |s| [SeasonalSettings::LABELS[s], s] }, owner.seasonality_setting), class: "form-control input-sm" %>
+          <span class="help-block small">
+            Auto: the engine tests for seasonality (lag-12 autocorrelation and index spread, needs 24 months).
+            <% if owner.is_a?(Product) && owner.product_group %>Auto also inherits the group's setting.<% end %>
+          </span>
+        </div>
+        <div class="checkbox">
+          <label><%= check_box_tag :use_indices, "1", own.present?, class: "js-use-indices" %> Enter my own monthly indices</label>
+        </div>
+        <div class="js-indices-grid indices-grid" style="<%= 'display:none' unless own %>">
+          <table class="table table-condensed">
+            <% (1..12).each_slice(4) do |months| %>
+              <tr>
+                <% months.each do |m| %>
+                  <td class="small text-right"><%= month_name(m) %></td>
+                  <td><%= text_field_tag "indices[]", (own ? own[m - 1].round(3) : (computed ? computed[m - 1].round(3) : "1.0")), class: "form-control input-sm" %></td>
+                <% end %>
+              </tr>
+            <% end %>
+          </table>
+          <p class="help-block small">1.0 = average month; 1.2 = 20% above average. The values are normalised to average 1. Requires the "Seasonal" setting.</p>
+        </div>
+        <%= submit_tag "Save seasonal settings", class: "btn btn-default btn-sm" %>
+      <% end %>
+    <% else %>
+      <p>Setting: <strong><%= owner.seasonality_label %></strong></p>
+      <% if own %><p class="small">User indices: <%= own.map { |v| v.round(2) }.join(", ") %></p><% end %>
+      <% if current_user.demo? %><p class="small muted">The demo version is fully automatic; seasonal settings are part of the full version.</p><% end %>
+    <% end %>
+  </div>
+</div>

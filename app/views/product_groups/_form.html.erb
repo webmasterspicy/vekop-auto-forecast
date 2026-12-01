@@ -1,0 +1,20 @@
+<%= form_with model: group, url: group.new_record? ? scenario_product_groups_path(@scenario) : scenario_product_group_path(@scenario, group),
+              html: { class: "form-horizontal" } do |f| %>
+  <%= render "shared/form_errors", record: group %>
+  <%= render "shared/horizontal_field", f: f, field: :code, label: "Code", required: true, hint: "Short code, e.g. BEV" %>
+  <%= render "shared/horizontal_field", f: f, field: :name, label: "Name", required: true %>
+  <div class="form-group">
+    <%= f.label :parent_id, "Parent group", class: "col-sm-3 control-label" %>
+    <div class="col-sm-5">
+      <% parents = @scenario.product_groups.where(parent_id: nil).where.not(id: group.id) %>
+      <%= f.select :parent_id, parents.map { |g| [g.to_s, g.id] }, { include_blank: "– top level –" }, class: "form-control" %>
+      <span class="help-block small">One level of nesting is supported.</span>
+    </div>
+  </div>
+  <div class="form-group">
+    <div class="col-sm-offset-3 col-sm-9">
+      <%= f.submit "Save", class: "btn btn-primary" %>
+      <%= link_to "Cancel", scenario_product_groups_path(@scenario), class: "btn btn-default" %>
+    </div>
+  </div>
+<% end %>

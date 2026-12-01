@@ -1,0 +1,146 @@
+<% content_for :title, "#{@product.code} – #{@product.name}" %>
+<% breadcrumb ["Dashboard", root_path], ["Forecasting", scenarios_path], [@scenario.name, scenario_path(@scenario)], [@product.code] %>
+
+<div class="page-header">
+  <h1><%= @product.code %> <small><%= @product.name %></small></h1>
+  <p class="text-muted">
+    <% if @product.product_group %>Group <%= link_to @product.product_group.to_s, scenario_product_group_path(@scenario, @product.product_group) %> &middot; <% end %>
+    <%= pluralize(@product.observations.size, "month") %> of actuals
+    <% if @product.first_period %>(<%= period_label(@product.first_period) %> – <%= period_label(@product.last_period) %>)<% end %>
+    <% if @product.unit %>&middot; unit <%= @product.unit.code %><% end %>
+  </p>
+</div>
+
+<% if @result.nil? %>
+  <div class="alert alert-info">The forecast has not been run for this product yet. <%= link_to "Go to the plan", scenario_path(@scenario), class: "alert-link" %> and run it.</div>
+<% elsif @result.manual_required? %>
+  <div class="alert alert-warning">
+    This series has fewer than 3 months of data, so there is no automatic forecast.
+    <% if @can_edit %>Enter the plan in the table below or on the chart.<% else %>The plan has to be entered manually (full version).<% end %>
+  </div>
+<% end %>
+
+<% if @result %>
+  <div class="row">
+    <div class="col-md-8">
+      <div class="panel panel-default">
+        <div class="panel-heading">
+          <div class="btn-group btn-group-xs pull-right">
+            <button type="button" class="btn btn-default js-export-png" data-target="#planner-chart"><%= glyph "picture" %> PNG</button>
+            <button type="button" class="btn btn-default js-export-pdf" data-target="#planner-chart"><%= glyph "file" %> PDF</button>
+          </div>
+          <h3 class="panel-title">Graphical planner</h3>
+        </div>
+        <div class="panel-body js-planner" data-plan-url="<%= plan_scenario_product_path(@scenario, @product) %>"
+             data-editable="<%= @can_edit %>">
+          <% if @can_edit %>
+            <div class="chart-tools clearfix">
+              <div class="btn-group btn-group-sm planner-modes" role="group">
+                <button type="button" class="btn btn-default active js-mode" data-mode="points" title="Drag plan points up or down">
+                  <%= glyph "resize-vertical" %> Move points</button>
+                <button type="button" class="btn btn-default js-mode" data-mode="break" title="Click a forecast point to set or remove a trend break">
+                  <%= glyph "scissors" %> Trend break</button>
+                <button type="button" class="btn btn-default js-mode" data-mode="trend" title="Drag the ends of a break's trend line">
+                  <%= glyph "signal" %> Trend line</button>
+              </div>
+              <span class="plan-saving js-saving"></span>
+              <%= link_to "Reset all corrections", "#", class: "btn btn-link btn-sm pull-right js-reset" %>
+            </div>
+            <p class="small muted js-mode-help">Drag the red plan points. The table below follows; edits in the table move the points.</p>
+          <% end %>
+          <div class="chart-box"><canvas id="planner-chart" data-filename="<%= "#{@scenario.name}-#{@product.code}".parameterize %>"
+                                         data-title="<%= @product.code %> – <%= @product.name %>"></canvas></div>
+          <p class="small muted" style="margin-top: 6px">
+            <span style="color:#337ab7">&#9632;</span> actual &nbsp;
+            <span style="color:#999">&#9632;</span> engine forecast &nbsp;
+            <span style="color:#d9534f">&#9632;</span> plan &nbsp;
+            <span style="color:#8a1f11">- -</span> trend line after a break
+          </p>
+        </div>
+      </div>
+
+      <div class="panel panel-default">
+        <div class="panel-heading">
+          <span class="pull-right small">Plan total: <strong class="js-plan-total"></strong> &middot; engine: <span class="js-engine-total"></span></span>
+          <h3 class="panel-title">Forecast table</h3>
+        </div>
+        <div class="plan-table">
+          <table class="table table-condensed table-compact table-numbers js-plan-table">
+            <thead>
+              <tr><th>Period</th><th class="num">Engine forecast</th><th class="num">Your value</th><th class="text-center">Trend break</th><th class="num">Trend</th><th class="num plan-col">Plan</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <% if @can_edit %>
+          <div class="panel-footer small muted">
+            Type a value to overwrite a month (leave empty to use the forecast). Tick "trend break" to re-fit the trend from
+            that month through your values; following months are recalculated with the seasonal indices kept.
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="panel panel-default">
+        <div class="panel-heading"><h3 class="panel-title">Forecast method</h3></div>
+        <table class="table table-condensed table-compact">
+          <tr><th>Accuracy</th><td><%= accuracy_badge(@result) %></td></tr>
+          <tr><th>Method</th><td><%= @result.manual_required? ? "manual planning" : @result.method_label %></td></tr>
+          <% if @result.params.present? %>
+            <tr><th>Parameters</th><td><%= @result.params.map { |k, v| "#{k} = #{v.is_a?(Numeric) ? v.round(4) : v}" }.join(", ") %></td></tr>
+          <% end %>
+          <tr><th>Series length</th><td><%= @result.observations_count %> months <%= length_category_label(@result.length_category) %></td></tr>
+          <tr><th>Seasonal</th><td><%= yes_no(@result.seasonal?) %> <span class="muted small">(<%= @result.seasonality_source.to_s.humanize.downcase %>)</span></td></tr>
+          <% if @result.seasonality_test.present? %>
+            <tr><th>Seasonality test</th><td class="small"><%= @result.seasonality_test.map { |k, v| "#{k}: #{v.is_a?(Numeric) ? v.round(3) : v}" }.join(", ") %></td></tr>
+          <% end %>
+          <% if @result.holdout %>
+            <tr><th>Hold-out</th><td>last <%= @result.holdout %> months</td></tr>
+          <% end %>
+          <tr><th>Run</th><td class="small"><%= l @result.forecast_run.finished_at, format: :short %></td></tr>
+        </table>
+        <% if @result.candidates.any? %>
+          <div class="panel-body small" style="padding-bottom: 0"><strong>Why this method?</strong> Every eligible method was fitted without the hold-out months and scored on them; the lowest error wins.</div>
+          <table class="table table-condensed table-compact">
+            <thead><tr><th>Candidate</th><th class="num"><%= @result.accuracy_metric || "Score" %></th></tr></thead>
+            <tbody>
+              <% @result.candidates.each do |c| %>
+                <tr class="<%= 'candidate-selected' if c[:selected] %>">
+                  <td><%= c[:label] || c[:method] %><% if c[:note].present? %><br><span class="muted"><%= c[:note] %></span><% end %></td>
+                  <td class="num"><%= c[:score] ? "#{number_with_precision(c[:score], precision: 2)}%" : (c[:eligible] == false ? "not eligible" : "–") %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+      </div>
+
+      <%= render "shared/seasonality_form", owner: @product, url: seasonality_scenario_product_path(@scenario, @product),
+                 editable: @can_season, computed: @product.computed_indices || @result&.adjustment_indices %>
+
+      <% if policy(@scenario).manage_hierarchy? %>
+        <div class="panel panel-default">
+          <div class="panel-heading"><h3 class="panel-title">Product</h3></div>
+          <div class="panel-body">
+            <%= form_with model: @product, url: scenario_product_path(@scenario, @product) do |f| %>
+              <div class="form-group">
+                <%= f.label :name %>
+                <%= f.text_field :name, class: "form-control input-sm" %>
+              </div>
+              <div class="form-group">
+                <%= f.label :product_group_id, "Product group" %>
+                <%= f.select :product_group_id, @groups.map { |g| [g.to_s, g.id] }, { include_blank: "– none –" }, class: "form-control input-sm" %>
+              </div>
+              <div class="form-group">
+                <%= f.label :unit_id, "Unit" %>
+                <%= f.select :unit_id, Unit.all.map { |u| ["#{u.code} – #{u.name}", u.id] }, { include_blank: "– none –" }, class: "form-control input-sm" %>
+              </div>
+              <%= f.submit "Save", class: "btn btn-default btn-sm" %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>
