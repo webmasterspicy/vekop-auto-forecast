@@ -1,0 +1,40 @@
+<% content_for :title, "API explorer" %>
+<% breadcrumb ["Home", root_path], ["API documentation", api_docs_path], ["API explorer"] %>
+
+<div class="page-header">
+  <%= link_to api_docs_path, class: "btn btn-default pull-right" do %><%= glyph "book" %> API documentation<% end %>
+  <h1>API explorer <small>try the endpoints with your token</small></h1>
+</div>
+
+<div class="alert alert-info">
+  <ol class="api-explorer-steps">
+    <li>
+      Generate your API token on the <%= link_to "profile page", profile_path(anchor: "api"), class: "alert-link" %>
+      (full version).
+    </li>
+    <li>Click <strong>Authorize</strong> and enter <code>Token token=YOUR_API_TOKEN</code>.</li>
+    <li>Open an endpoint, click <strong>Try it out</strong>, fill in the parameters and click <strong>Execute</strong>.</li>
+  </ol>
+  The requests go to this server and work on your own plans: <code>POST /series</code> loads data and
+  <code>POST /forecasts</code> starts a forecast run.
+</div>
+
+<link rel="stylesheet" href="<%= @swagger_ui_path %>/swagger-ui.css">
+<style>
+  /* Bootstrap 3's pre box (border, grey background) would otherwise show around Swagger UI's badges and base URL */
+  .api-explorer pre { border: 0; }
+  .api-explorer pre.version, .api-explorer pre.base-url { background: none; padding: 0; margin: 0; }
+</style>
+<div id="swagger-ui" class="api-explorer"></div>
+<script src="<%= @swagger_ui_path %>/swagger-ui-bundle.js"></script>
+<script>
+  window.ui = SwaggerUIBundle({
+    url: "<%= j api_v1_swagger_path %>",
+    dom_id: "#swagger-ui",
+    presets: [SwaggerUIBundle.presets.apis],
+    layout: "BaseLayout",
+    deepLinking: true,
+    // no external validator badge: the description is not sent anywhere
+    validatorUrl: null
+  });
+</script>

@@ -1,0 +1,148 @@
+<% content_for :title, "Compare plans" %>
+<% breadcrumb ["Dashboard", root_path], ["Reporting", reporting_path], ["Compare plans"] %>
+<% c = @comparison %>
+<% plan_options = lambda do |selected|
+     grouped = @scenarios.group_by { |s| s.archived? ? "Archived plans" : "Active plans" }
+     grouped_options_for_select(grouped.transform_values { |list| list.map { |s| [s.name, s.id] } }, selected&.id)
+   end %>
+
+<div class="page-header">
+  <% if c %>
+    <% range = { a: @scenario_a, b: @scenario_b, from: period_label(c.from), to: period_label(c.to) } %>
+    <div class="pull-right">
+      <%= link_to plan_comparison_path(range.merge(format: :xlsx)), class: "btn btn-default" do %><%= glyph "download-alt" %> Excel<% end %>
+      <%= link_to plan_comparison_path(range.merge(format: :csv)), class: "btn btn-default" do %><%= glyph "download-alt" %> CSV<% end %>
+    </div>
+    <h1>Compare plans <small><%= @scenario_a.name %> vs <%= @scenario_b.name %></small></h1>
+  <% else %>
+    <h1>Compare plans <small>choose two plans</small></h1>
+  <% end %>
+</div>
+
+<div class="well well-sm">
+  <%= form_with url: plan_comparison_path, method: :get, class: "form-inline" do %>
+    <div class="form-group">
+      <%= label_tag :a, "Plan A" %>
+      <%= select_tag :a, plan_options.call(@scenario_a), include_blank: "– choose a plan –", class: "form-control input-sm" %>
+    </div>
+    <div class="form-group">
+      <%= label_tag :b, "compared with plan B" %>
+      <%= select_tag :b, plan_options.call(@scenario_b), include_blank: "– choose a plan –", class: "form-control input-sm" %>
+    </div>
+    <%= submit_tag "Compare", class: "btn btn-primary btn-sm", name: nil %>
+    <% if c %>
+      <%= link_to plan_comparison_path(a: @scenario_b, b: @scenario_a, from: period_label(c.from), to: period_label(c.to)),
+                  class: "btn btn-default btn-sm", title: "Swap plan A and plan B" do %><%= glyph "transfer" %> Swap<% end %>
+    <% end %>
+  <% end %>
+
+  <% if c %>
+    <%= form_with url: plan_comparison_path, method: :get, class: "form-inline", html: { style: "margin-top: 8px" } do %>
+      <%= hidden_field_tag :a, @scenario_a.id, id: nil %>
+      <%= hidden_field_tag :b, @scenario_b.id, id: nil %>
+      <strong>Interval</strong>
+      <div class="form-group">
+        <%= label_tag :from, "from", class: "sr-only" %>
+        <%= month_field_tag :from, period_label(c.from), class: "form-control input-sm" %>
+      </div>
+      –
+      <div class="form-group">
+        <%= label_tag :to, "to", class: "sr-only" %>
+        <%= month_field_tag :to, period_label(c.to), class: "form-control input-sm" %>
+      </div>
+      <%= submit_tag "Show", class: "btn btn-primary btn-sm", name: nil %>
+      <% if c.interval_basis == :user %>
+        <%= link_to "Default interval", plan_comparison_path(a: @scenario_a, b: @scenario_b), class: "btn btn-link btn-sm" %>
+      <% end %>
+      <span class="small muted" style="margin-left: 10px">values in <%= @currency %></span>
+    <% end %>
+  <% end %>
+</div>
+
+<% if c.nil? %>
+  <% if @scenarios.size < 2 %>
+    <div class="alert alert-info">
+      You need at least two plans to compare. <%= link_to "Create a plan", new_scenario_path, class: "alert-link" %>,
+      or start a new plan from an existing one.
+    </div>
+  <% else %>
+    <p class="muted">
+      Choose two of your plans (active or archived). The comparison shows the expected turnover of both plans over
+      the same months: in total, by product group and by product, with the difference.
+    </p>
+  <% end %>
+<% else %>
+  <% basis_note = { plan_a: "The plans do not forecast any common month, so the interval defaults to plan A's forecast months.",
+                    plan_b: "Plan A has no forecast, so the interval defaults to plan B's forecast months.",
+                    no_forecast: "Neither plan has a forecast yet, so the interval defaults to the months after plan A's last actual." }[c.interval_basis] %>
+  <% [@scenario_a, @scenario_b].each_with_index do |scenario, i| %>
+    <% if (i.zero? ? c.plan_a : c.plan_b).run.nil? %>
+      <div class="alert alert-info">
+        Plan <%= i.zero? ? "A" : "B" %> (<%= scenario.name %>) has not been forecast yet, so it only contains actuals.
+      </div>
+    <% end %>
+  <% end %>
+  <% if basis_note %><div class="alert alert-warning"><%= basis_note %></div><% end %>
+
+  <% total = c.total_line %>
+  <div class="row text-center">
+    <div class="col-sm-4">
+      <div class="muted">A: <%= @scenario_a.name %> <%= scenario_status_label(@scenario_a) if @scenario_a.archived? %></div>
+      <div class="stat"><%= fmt_value(total.value_a) %></div>
+    </div>
+    <div class="col-sm-4">
+      <div class="muted">B: <%= @scenario_b.name %> <%= scenario_status_label(@scenario_b) if @scenario_b.archived? %></div>
+      <div class="stat"><%= fmt_value(total.value_b) %></div>
+    </div>
+    <div class="col-sm-4">
+      <div class="muted">Difference B − A, <%= c.interval_label %></div>
+      <div class="stat">
+        <% if total.difference %><%= "+" if total.difference.positive? %><%= fmt_value(total.difference) %><% end %>
+        <small><%= fmt_percent(total.difference_pct) %></small>
+      </div>
+    </div>
+  </div>
+  <br>
+
+  <% totals = c.monthly_totals %>
+  <%= line_chart_panel({ labels: totals[:periods].map { |p| period_label(p) },
+                         datasets: [{ label: "A: #{@scenario_a.name}", data: totals[:a].map { |v| v&.round(2) }, color: "#337ab7" },
+                                    { label: "B: #{@scenario_b.name}", data: totals[:b].map { |v| v&.round(2) }, color: "#e67e22", dashed: true }] },
+                       id: "chart-comparison", title: "Total turnover by month", subtitle: "plan A and plan B, #{c.interval_label}",
+                       filename: "compare-#{@scenario_a.name}-vs-#{@scenario_b.name}".parameterize, small: true) %>
+
+  <div class="panel panel-primary">
+    <div class="panel-heading"><h3 class="panel-title">Expected turnover <%= c.interval_label %></h3></div>
+    <table class="table table-condensed table-numbers">
+      <thead>
+        <tr>
+          <th>Code</th><th>Name</th>
+          <th class="num" title="<%= @scenario_a.name %>">A: <%= truncate(@scenario_a.name, length: 28) %></th>
+          <th class="num" title="<%= @scenario_b.name %>">B: <%= truncate(@scenario_b.name, length: 28) %></th>
+          <th class="num">Difference B − A</th><th class="num">Difference %</th>
+        </tr>
+      </thead>
+      <tbody>
+        <%= render "reports/comparison_row", line: total, css: "info" %>
+        <% if c.group_lines.any? %>
+          <tr><th colspan="6" class="active">By group <small class="muted">matched by group code</small></th></tr>
+          <% c.group_lines.each do |line| %>
+            <%= render "reports/comparison_row", line: line %>
+          <% end %>
+        <% end %>
+        <tr><th colspan="6" class="active">By product <small class="muted">matched by product code</small></th></tr>
+        <% c.product_lines.each do |line| %>
+          <%= render "reports/comparison_row", line: line %>
+        <% end %>
+        <% if c.product_lines.empty? %>
+          <tr><td colspan="6" class="muted">Neither plan has products yet.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+    <div class="panel-footer small muted">
+      Each month uses the actual value where there is one, otherwise the plan (forecast including manual corrections).
+      Products and groups are matched by code. One that is only in one plan counts as zero in the other plan, and its
+      difference % is not calculated. Difference % is relative to plan A.
+    </div>
+  </div>
+<% end %>

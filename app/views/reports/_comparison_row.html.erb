@@ -1,0 +1,22 @@
+<%# One plan comparison line. Locals: line (PlanComparison::Line), css (opt) %>
+<% difference = line.difference %>
+<tr class="<%= local_assigns[:css] %>">
+  <td><%= line.code %></td>
+  <td>
+    <%= line.name %>
+    <% if line.name_b %><span class="small muted">(B: <%= line.name_b %>)</span><% end %>
+    <% if line.only_in %>
+      <span class="label label-default" title="Counts as zero in the other plan">only in <%= line.only_in.to_s.upcase %></span>
+    <% end %>
+  </td>
+  <td class="num"><%= line.in_a? ? fmt_value(line.value_a) : content_tag(:span, "–", class: "muted") %></td>
+  <td class="num"><%= line.in_b? ? fmt_value(line.value_b) : content_tag(:span, "–", class: "muted") %></td>
+  <td class="num">
+    <% if difference&.zero? %>
+      <span class="muted">0</span>
+    <% elsif difference %>
+      <span class="<%= difference.positive? ? 'text-success' : 'text-danger' %>"><%= "+" if difference.positive? %><%= fmt_value(difference) %></span>
+    <% end %>
+  </td>
+  <td class="num"><%= fmt_percent(line.difference_pct) %></td>
+</tr>

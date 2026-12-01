@@ -152,4 +152,66 @@ module Exporters
 
     package.to_stream.read
   end
+
+  # Plan comparison: plan A vs plan B over the interval by product, group and
+  # in total (difference B − A), followed by the monthly totals.
+  def comparison_csv(comparison)
+    CSV.generate do |csv|
+      csv << ["Plan comparison", comparison.interval_label, "plan A", comparison.scenario_a.name,
+              "plan B", comparison.scenario_b.name]
+      csv << []
+      csv << %w[level code name plan_a plan_b difference difference_pct in_plan_a in_plan_b]
+      comparison_lines(comparison).each { |level, line| csv << comparison_row(level, line) }
+      csv << []
+      csv << ["Monthly totals"]
+      csv << %w[period plan_a plan_b difference]
+      comparison_months(comparison).each { |row| csv << row }
+    end
+  end
+
+  def comparison_xlsx(comparison)
+    package = Axlsx::Package.new
+    book = package.workbook
+    header = book.styles.add_style(b: true, bg_color: "DDDDDD")
+    num = book.styles.add_style(num_fmt: 3)
+
+    book.add_worksheet(name: "Comparison") do |sheet|
+      sheet.add_row ["Plan comparison #{comparison.interval_label}: A = #{comparison.scenario_a.name}, " \
+                     "B = #{comparison.scenario_b.name}"]
+      sheet.add_row ["Level", "Code", "Name", "Plan A", "Plan B", "Difference (B - A)", "Difference %",
+                     "In plan A", "In plan B"], style: header
+      comparison_lines(comparison).each do |level, l|
+        sheet.add_row [level.capitalize, l.code, l.name, number(l.value_a), number(l.value_b), number(l.difference),
+                       l.difference_pct&.round(1), l.in_a? ? "yes" : "no", l.in_b? ? "yes" : "no"],
+                      style: [nil, nil, nil, num, num, num]
+      end
+    end
+
+    book.add_worksheet(name: "Monthly totals") do |sheet|
+      sheet.add_row ["Month", "Plan A", "Plan B", "Difference (B - A)"], style: header
+      comparison_months(comparison).each { |row| sheet.add_row row, style: [nil, num, num, num] }
+    end
+
+    package.to_stream.read
+  end
+
+  def comparison_lines(comparison)
+    comparison.product_lines.map { |l| ["product", l] } + comparison.group_lines.map { |l| ["group", l] } +
+      [["total", comparison.total_line]]
+  end
+
+  def comparison_row(level, line)
+    [level, line.code, line.name, number(line.value_a), number(line.value_b), number(line.difference),
+     number(line.difference_pct), line.in_a? ? 1 : 0, line.in_b? ? 1 : 0]
+  end
+
+  # [month, plan A total, plan B total, B − A] per month of the interval
+  def comparison_months(comparison)
+    totals = comparison.monthly_totals
+    totals[:periods].each_with_index.map do |period, i|
+      a = totals[:a][i]
+      b = totals[:b][i]
+      [period.strftime("%Y-%m"), number(a), number(b), a.nil? && b.nil? ? nil : number(b.to_f - a.to_f)]
+    end
+  end
 end

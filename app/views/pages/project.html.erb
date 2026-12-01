@@ -1,0 +1,279 @@
+<% content_for :title, "Project and results" %>
+<% breadcrumb ["Home", root_path], ["Project and results"] %>
+<% rows = @benchmark.rows %>
+<% forecast_rows = @benchmark.forecast_rows %>
+<% lights = @benchmark.light_counts %>
+<% seasonal_methods = %w[ma_trend_seasonal decomposition holt_winters] %>
+<% source_labels = { auto_detected: "auto", not_tested: "not tested", user: "user" } %>
+
+<div class="page-header">
+  <h1>Project and results <small>Auto-Forecast</small></h1>
+</div>
+
+<div class="row">
+  <div class="col-md-8">
+    <table class="table table-condensed">
+      <tr><th style="width: 160px">Project title</th>
+          <td>Development of a cloud-based auto-forecasting prototype product built on a data platform and data-mining tools</td></tr>
+      <tr><th>Project number</th><td>VEKOP-2.1.7-15</td></tr>
+      <tr><th>Beneficiary</th><td>Spicy Analytics Kft.</td></tr>
+    </table>
+
+    <h3 id="aim">Aim</h3>
+    <p>
+      The aim of the project is a browser-based prototype that forecasts monthly demand automatically, for large
+      companies and SMEs. Users upload their monthly turnover series. For every product the system fits several
+      statistical methods, picks the one that would have been most accurate on a hold-out sample and shows the
+      forecast with an accuracy indicator.
+    </p>
+    <p>
+      Because the routine calculation is automatic, the planners' knowledge can be spent on
+      evaluating the plan, scenarios and fine-tuning operations.
+      Companies can connect their systems to the solution easily through the API, with developer assistance.
+    </p>
+  </div>
+
+  <div class="col-md-4">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">On this page</h3></div>
+      <div class="list-group">
+        <a class="list-group-item" href="#aim">Aim</a>
+        <a class="list-group-item" href="#result">Result: the prototype and its modules</a>
+        <a class="list-group-item" href="#approach">Forecasting approach</a>
+        <a class="list-group-item" href="#test-results">Algorithm test results</a>
+      </div>
+      <div class="panel-body">
+        <% unless user_signed_in? %>
+          <%= link_to "Try the free demo", new_user_registration_path, class: "btn btn-primary btn-sm" %>
+        <% end %>
+        <%= link_to "API documentation", api_docs_path, class: "btn btn-default btn-sm" %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h3 id="result">Result: the Auto-Forecast prototype</h3>
+<p>
+  The result of the project is the Auto-Forecast prototype that runs on this site: a browser-based web application
+  with a central database and background processing, configured for a cloud application server and a cloud database.
+  It has a free <strong>demo</strong> version (one product series per plan, fully automatic forecast) and a
+  <strong>full</strong> version (monthly subscription).
+</p>
+
+<div class="row">
+  <div class="col-md-3 col-sm-6">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title"><%= glyph "user" %> Basic functions</h3></div>
+      <div class="panel-body small">
+        <ul class="feature-list">
+          <li>Registration with e-mail confirmation, login, password recovery and automatic e-mails</li>
+          <li>One login and a common shell for the modules</li>
+          <li>Administration of users, permissions and master data</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-sm-6">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title"><%= glyph "tasks" %> Forecasting module</h3></div>
+      <div class="panel-body small">
+        <ul class="feature-list">
+          <li>CSV upload with format and suitability checks</li>
+          <li>Forecast horizon per plan</li>
+          <li>Automatic method selection with an accuracy indicator</li>
+          <li>Product groups with bottom-up group forecasts</li>
+          <li>Seasonal settings per product or group</li>
+          <li>Manual corrections, trend breaks and a graphical planner that works both ways</li>
+          <li>Plans (scenarios): archive, reopen, start a new plan from an existing one</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-sm-6">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title"><%= glyph "list-alt" %> Reporting and export</h3></div>
+      <div class="panel-body small">
+        <ul class="feature-list">
+          <li>Expected turnover over a chosen interval by product, by group and in total, compared with the same interval a year earlier</li>
+          <li>Top lists: rising and falling products, top volume, worst accuracy</li>
+          <li>Plan comparison: two plans side by side</li>
+          <li>CSV and Excel exports; every chart as PNG or PDF</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-sm-6">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title"><%= glyph "transfer" %> API</h3></div>
+      <div class="panel-body small">
+        <ul class="feature-list">
+          <li>JSON REST API for ERP systems with a personal token (full version)</li>
+          <li>Push data, start forecasts, read results and plan data</li>
+          <li>Swagger / OpenAPI 2.0 description, an <%= link_to "interactive API explorer", api_explorer_path %> and a sample integration script</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h3 id="approach">Forecasting approach</h3>
+<p>
+  Every product's monthly series is forecast separately. The forecast engine chooses the candidate methods by the
+  length of the series, decides whether the series is seasonal, back-tests every candidate and keeps the most
+  accurate one.
+</p>
+<div class="row">
+  <div class="col-md-7">
+    <table class="table table-condensed table-bordered small">
+      <thead><tr><th>Series length n</th><th>Category</th><th class="num">Hold-out</th><th>Candidate methods</th></tr></thead>
+      <tbody>
+        <tr><td>n &lt; 3</td><td>too short</td><td class="num">–</td><td>none: the user plans by hand</td></tr>
+        <tr><td>3 ≤ n &lt; 12</td><td>short</td><td class="num">3 months<br><span class="muted">n − 2 if n &lt; 5</span></td>
+            <td>simple exponential smoothing (SES); Holt linear exponential smoothing from n ≥ 6</td></tr>
+        <tr><td>12 ≤ n ≤ 24</td><td>medium</td><td class="num">6 months</td>
+            <td>SES, Holt, linear trend on the 3-point moving average (MA-trend); if seasonal also MA-trend × seasonal indices</td></tr>
+        <tr><td>n &gt; 24</td><td>long</td><td class="num">12 months</td>
+            <td>not seasonal: SES, Holt, MA-trend; seasonal: SES, Holt, classical multiplicative decomposition
+              (2×12 moving average), Holt-Winters multiplicative</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="col-md-5">
+    <dl>
+      <dt>Seasonality</dt>
+      <dd>
+        The user can set a product or group to seasonal or non-seasonal and enter 12 monthly indices. Otherwise a
+        series of at least 24 months is tested automatically: it is seasonal if the lag-12 autocorrelation of the
+        detrended series is above 0.3 and the seasonal indices vary by more than ±5%.
+      </dd>
+      <dt>Automatic selection</dt>
+      <dd>
+        The last months of the series are held out. Every eligible candidate is fitted on the rest and forecasts the
+        held-out months, and its error is measured with MAPE (sMAPE when the series contains zeros). The candidate with
+        the lowest error wins (on a tie, the simpler method) and is refitted on the whole series. Every candidate's
+        score is kept and shown with the product.
+      </dd>
+      <dt>Accuracy indicator</dt>
+      <dd>
+        The winner's hold-out error travels with every forecast as a traffic light: green below 10%, amber from 10% to
+        25%, red above 25%. The limits are administrator settings.
+      </dd>
+    </dl>
+    <p class="small muted">
+      The engine is checked by automated tests against hand-calculated examples and against the Python statsmodels
+      library.
+    </p>
+  </div>
+</div>
+
+<h3 id="test-results">Algorithm test results</h3>
+<p>
+  The table is computed by the forecast engine of this application from the benchmark data: the AirPassengers
+  series (monthly international airline passengers, Box and Jenkins, n = 144) and 20 synthetic series that cover every
+  length category with and without trend and seasonality, including one intermittent series with zeros. Every series
+  is forecast 12 months ahead with automatic seasonality.
+</p>
+
+<% if rows.empty? %>
+  <div class="alert alert-warning">The benchmark data is not available on this server.</div>
+<% else %>
+  <% airpass = rows.find { |r| r.code == "AIRPASS" } %>
+  <ul>
+    <li>
+      <%= forecast_rows.size %> of <%= rows.size %> series get an automatic forecast<% if rows.size > forecast_rows.size %>;
+      <%= pluralize(rows.size - forecast_rows.size, "series is", plural: "series are") %> too short and left to manual planning<% end %>.
+    </li>
+    <li>
+      Accuracy indicator: <span class="light light-green"></span><%= lights.fetch(:green, 0) %> green,
+      <span class="light light-amber"></span><%= lights.fetch(:amber, 0) %> amber,
+      <span class="light light-red"></span><%= lights.fetch(:red, 0) %> red.
+    </li>
+    <li>
+      Seasonality is detected in <%= pluralize(@benchmark.seasonal_rows.size, "series", plural: "series") %>; a seasonal
+      method is selected for <%= @benchmark.seasonal_rows.count { |r| seasonal_methods.include?(r.method) } %> of them.
+    </li>
+    <% if airpass && !airpass.manual_required? %>
+      <li>
+        AirPassengers: <%= airpass.method_label %>, hold-out <%= airpass.accuracy_metric %>
+        <%= number_with_precision(airpass.accuracy, precision: 1) %>%.
+      </li>
+    <% end %>
+    <li>The engine needed <%= number_with_precision(@benchmark.engine_seconds, precision: 2) %> s for all series.</li>
+  </ul>
+
+  <div class="table-responsive">
+    <table class="table table-condensed table-compact table-striped table-numbers benchmark-table">
+      <thead>
+        <tr>
+          <th>Series</th><th style="min-width: 170px">Description</th><th class="num">n</th><th>Category</th><th>Seasonal</th>
+          <th class="num" title="hold-out months">h</th>
+          <% AlgorithmBenchmark::METHOD_COLUMNS.each do |key, heading| %>
+            <th class="num" title="<%= ForecastEngine.method_label(key) %>"><%= heading %></th>
+          <% end %>
+          <th>Selected</th><th>Accuracy</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.each do |row| %>
+          <tr>
+            <td class="nowrap"><strong><%= row.code %></strong></td>
+            <td><%= row.name %></td>
+            <td class="num"><%= row.n %></td>
+            <td class="nowrap" title="<%= SeriesLength.label(row.length_category) %>"><%= row.length_category.to_s.tr("_", " ") %></td>
+            <td class="nowrap"><%= row.seasonal ? "yes" : "no" %> <span class="muted">(<%= source_labels.fetch(row.seasonality_source, row.seasonality_source.to_s) %>)</span></td>
+            <td class="num"><%= row.holdout %></td>
+            <% AlgorithmBenchmark::METHOD_COLUMNS.each_key do |key| %>
+              <% candidate = row.candidate(key) %>
+              <% if candidate.nil? %>
+                <td></td>
+              <% elsif !candidate["eligible"] || candidate["score"].nil? %>
+                <td class="num muted" title="<%= candidate["note"] %>">n/e</td>
+              <% else %>
+                <td class="num<%= ' candidate-selected' if candidate["selected"] %>"><%= number_with_precision(candidate["score"], precision: 1) %></td>
+              <% end %>
+            <% end %>
+            <td class="nowrap"><%= row.manual_required? ? content_tag(:span, "manual planning", class: "label label-warning") : content_tag(:span, AlgorithmBenchmark::METHOD_COLUMNS.fetch(row.method), title: row.method_label) %></td>
+            <td class="nowrap">
+              <% unless row.manual_required? %>
+                <span class="light light-<%= row.traffic_light %>"></span><%= number_with_precision(row.accuracy, precision: 1) %>% <%= row.accuracy_metric %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">
+    Scores are hold-out errors in percent (MAPE, or sMAPE for a series with zeros); the selected method is highlighted.
+    n/e: a candidate for the length category that could not be back-tested (too few points; hover for the reason);
+    blank: not a candidate. SI: seasonal indices.
+  </p>
+
+  <div class="row">
+    <div class="col-md-6">
+      <table class="table table-condensed table-numbers small">
+        <thead><tr><th>Selected method</th><th class="num">Series</th><th class="num">Short</th><th class="num">Medium</th><th class="num">Long</th></tr></thead>
+        <tbody>
+          <% @benchmark.wins_by_category.each do |key, by_category| %>
+            <tr>
+              <td><%= ForecastEngine.method_label(key) %></td>
+              <td class="num"><strong><%= by_category.values.sum %></strong></td>
+              <% by_category.each_value do |count| %><td class="num"><%= count %></td><% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% end %>
+
+<hr>
+<p>
+  <% if user_signed_in? %>
+    <%= link_to "Go to the dashboard", root_path, class: "btn btn-primary" %>
+  <% else %>
+    <%= link_to "Try the free demo", new_user_registration_path, class: "btn btn-primary" %>
+    <%= link_to "Sign in", new_user_session_path, class: "btn btn-default" %>
+  <% end %>
+  <%= link_to "API documentation", api_docs_path, class: "btn btn-default" %>
+</p>

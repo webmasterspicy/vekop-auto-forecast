@@ -5,6 +5,7 @@
   <div class="pull-right">
     <%= link_to scenario_report_path(@scenario, format: :xlsx, from: period_label(@report.from), to: period_label(@report.to)), class: "btn btn-default" do %><%= glyph "download-alt" %> Excel<% end %>
     <%= link_to scenario_report_path(@scenario, format: :csv, from: period_label(@report.from), to: period_label(@report.to)), class: "btn btn-default" do %><%= glyph "download-alt" %> CSV<% end %>
+    <%= link_to plan_comparison_path(a: @scenario), class: "btn btn-default" do %><%= glyph "transfer" %> Compare with another plan…<% end %>
     <%= link_to "Open plan", scenario_path(@scenario), class: "btn btn-default" %>
   </div>
   <h1>Report <small><%= @scenario.name %></small></h1>

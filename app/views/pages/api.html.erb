@@ -3,6 +3,7 @@
 <% base = "#{request.base_url}/api/v1" %>
 
 <div class="page-header">
+  <%= link_to api_explorer_path, class: "btn btn-primary pull-right" do %><%= glyph "play-circle" %> Try the API in the explorer<% end %>
   <h1>API <small>connecting your ERP system</small></h1>
 </div>
 
@@ -17,6 +18,8 @@
     <p>
       The machine-readable description (Swagger / OpenAPI 2.0) is at
       <%= link_to "#{base}/swagger", api_v1_swagger_path %>.
+      In the <%= link_to "interactive API explorer", api_explorer_path %> you can authorise with your token and try
+      every endpoint from the browser.
       A sample integration script that pushes an ERP CSV export is in the repository under
       <code>docs/api/examples/erp_integration</code>.
     </p>
