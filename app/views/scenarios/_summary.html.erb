@@ -1,0 +1,40 @@
+<%# Plan summary, always visible on the plan page (application 8.2 B: "simple summaries and report
+    information on the plan as a whole are continuously visible ... such as the calculated expected
+    revenue by product and by product group"). Local: plan (ScenarioPlan) %>
+<% report = ReportBuilder.new(plan) %>
+<% total = report.total_line %>
+<div class="panel panel-default">
+  <div class="panel-heading">
+    <%= link_to "Full report", scenario_report_path(plan.scenario), class: "btn btn-default btn-xs pull-right" %>
+    <h3 class="panel-title">Plan summary <small><%= report.interval_label %> &middot; values in <%= AppSetting.get(:currency) %></small></h3>
+  </div>
+  <table class="table table-condensed table-numbers">
+    <thead>
+      <tr><th>Expected turnover</th><th class="num">Plan</th><th class="num">Same months a year earlier</th><th class="num">Change</th></tr>
+    </thead>
+    <tbody>
+      <tr class="info">
+        <th>All products</th>
+        <th class="num"><%= fmt_value(total.current) %></th>
+        <td class="num muted"><%= fmt_value(total.previous) %></td>
+        <td class="num"><%= fmt_percent(total.change_pct) %></td>
+      </tr>
+      <% report.group_lines.each do |line| %>
+        <tr>
+          <td><%= line.code %> <span class="muted"><%= line.name %></span></td>
+          <td class="num"><%= fmt_value(line.current) %></td>
+          <td class="num muted"><%= fmt_value(line.previous) %></td>
+          <td class="num"><%= fmt_percent(line.change_pct) %></td>
+        </tr>
+      <% end %>
+      <% if (ungrouped = report.ungrouped_line) && report.group_lines.any? %>
+        <tr>
+          <td class="muted">Not in a group</td>
+          <td class="num"><%= fmt_value(ungrouped.current) %></td>
+          <td class="num muted"><%= fmt_value(ungrouped.previous) %></td>
+          <td class="num"><%= fmt_percent(ungrouped.change_pct) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

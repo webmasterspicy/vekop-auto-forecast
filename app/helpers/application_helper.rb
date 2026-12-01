@@ -76,6 +76,14 @@ module ApplicationHelper
     content_tag(:span, "#{value.positive? ? '+' : ''}#{number_with_precision(value, precision: 1)}%", class: css)
   end
 
+  def method_source_label(result)
+    case result.method_source
+    when "user" then content_tag(:span, "set by you", class: "label label-info")
+    when "fallback" then content_tag(:span, "fallback", class: "label label-warning", title: result.method_note)
+    else content_tag(:span, "automatic", class: "label label-default")
+    end
+  end
+
   # "lag-12 autocorrelation 0.79 (> 0.3); index spread ±31.8% (> ±5%)"
   def seasonality_test_summary(test)
     return nil if test.blank?
