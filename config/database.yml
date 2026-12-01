@@ -16,7 +16,7 @@ development:
 
 test:
   <<: *default
-  database: vekop_forecast_test
+  database: <%= ENV.fetch("TEST_DB", "vekop_forecast_test") %>
 
 staging:
   <<: *default
