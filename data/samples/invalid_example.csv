@@ -1,0 +1,10 @@
+product_code,product_name,period,value,group_code
+A-1,Product A,2026-01,100,G1
+A-1,Product A,2026-02,abc,G1
+A-1,Product A,2026/03,120,G1
+A-1,Product A,2026-02,130,G1
+A-1,Product A,2026-06,-15,G1
+,Product B,2026-01,50,G1
+B-1,Product B,2026-13,55,G1
+B-1,,2026-02,60,G1
+B-1,Product B,2026-03,,G1

@@ -1,0 +1,61 @@
+<% content_for :title, "Upload data" %>
+<% breadcrumb ["Dashboard", root_path], ["Forecasting", scenarios_path], [@scenario.name, scenario_path(@scenario)], ["Upload"] %>
+
+<div class="page-header"><h1>Upload data <small><%= @scenario.name %></small></h1></div>
+
+<div class="row">
+  <div class="col-md-7">
+    <%= form_with model: @upload, url: scenario_uploads_path(@scenario), multipart: true, html: { class: "form-horizontal" } do |f| %>
+      <div class="form-group">
+        <%= f.label :file, "CSV file", class: "col-sm-3 control-label" %>
+        <div class="col-sm-9">
+          <%= f.file_field :file, accept: ".csv,text/csv,text/plain", class: "form-control" %>
+          <span class="help-block small">UTF-8 encoded, up to <%= UploadsController::MAX_FILE_SIZE / 1.megabyte %> MB.</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <%= f.label :separator, "Separator", class: "col-sm-3 control-label" %>
+        <div class="col-sm-4">
+          <%= f.select :separator, [["Detect automatically", "auto"], ["Comma ( , )", "comma"], ["Semicolon ( ; )", "semicolon"]], {}, class: "form-control" %>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="col-sm-3 control-label">Existing data</label>
+        <div class="col-sm-9">
+          <div class="radio"><label><%= f.radio_button :mode, "append" %> <strong>Append</strong> – add new products and months; months already loaded are overwritten</label></div>
+          <div class="radio"><label><%= f.radio_button :mode, "replace" %> <strong>Replace</strong> – the plan's current data is replaced by this file</label></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="col-sm-offset-3 col-sm-9">
+          <%= f.submit "Check file", class: "btn btn-primary" %>
+          <%= link_to "Cancel", scenario_path(@scenario), class: "btn btn-default" %>
+          <p class="help-block small">The file is checked first. Nothing is loaded until you confirm on the next page.</p>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="col-md-5">
+    <div class="panel panel-info">
+      <div class="panel-heading"><h3 class="panel-title">File format</h3></div>
+      <div class="panel-body small">
+        <p>One row per product and month, with a header row:</p>
+        <pre class="code">product_code,product_name,period,value,group_code
+P-100,Mineral water 1.5l,2015-01,12450,BEV
+P-100,Mineral water 1.5l,2015-02,11870,BEV
+P-200,Orange juice 1l,2015-01,8020.5,BEV</pre>
+        <ul>
+          <li><code>period</code> is the month as <code>YYYY-MM</code>; data are monthly.</li>
+          <li><code>value</code> is the turnover (or quantity) of the month. With semicolon separated files a decimal comma is accepted (<code>8020,5</code>).</li>
+          <li><code>group_code</code> is optional and assigns the product to a product group.</li>
+          <% if current_user.demo? %>
+            <li><strong>Demo version:</strong> one product series per plan.</li>
+          <% end %>
+        </ul>
+        <p>Checks: headers, month format, numbers, duplicate months, gaps and negative values. Series shorter
+          than 3 months cannot be forecast automatically and are planned manually.</p>
+      </div>
+    </div>
+  </div>
+</div>

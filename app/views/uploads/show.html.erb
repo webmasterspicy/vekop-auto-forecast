@@ -1,0 +1,95 @@
+<% content_for :title, "Upload #{@upload.filename}" %>
+<% breadcrumb ["Dashboard", root_path], ["Forecasting", scenarios_path], [@scenario.name, scenario_path(@scenario)], ["Upload report"] %>
+
+<div class="page-header">
+  <h1>Upload report <small><%= @upload.filename %></small></h1>
+</div>
+
+<% if @upload.rejected? %>
+  <div class="alert alert-danger">
+    <strong>The file cannot be loaded.</strong> Fix the errors below and upload it again.
+  </div>
+<% elsif @upload.loaded? %>
+  <div class="alert alert-success">
+    This file was loaded on <%= l @upload.loaded_at, format: :short %>. <%= link_to "Back to the plan", scenario_path(@scenario), class: "alert-link" %>
+  </div>
+<% elsif @upload.errors_only.any? %>
+  <div class="alert alert-warning">
+    <strong><%= pluralize(@upload.rows_failed, "row") %> contain errors and will be skipped.</strong>
+    The other <%= pluralize(@upload.rows_ok, "row") %> can be loaded.
+  </div>
+<% else %>
+  <div class="alert alert-success"><strong>The file is valid.</strong> Check the summary and load it into the plan.</div>
+<% end %>
+
+<div class="row">
+  <div class="col-md-4">
+    <table class="table table-condensed">
+      <tr><th>Rows in file</th><td class="num"><%= @upload.rows_total %></td></tr>
+      <tr class="success"><th>Valid rows</th><td class="num"><%= @upload.rows_ok %></td></tr>
+      <tr class="<%= 'danger' if @upload.rows_failed.positive? %>"><th>Rows with errors</th><td class="num"><%= @upload.rows_failed %></td></tr>
+      <tr><th>Warnings</th><td class="num"><%= @upload.warnings_only.size %></td></tr>
+      <tr><th>Separator</th><td class="num"><%= { "," => "comma", ";" => "semicolon" }[@upload.separator] || "–" %></td></tr>
+      <tr><th>Mode</th><td class="num"><%= @upload.mode %></td></tr>
+    </table>
+    <% if @upload.loadable? && policy(@scenario).upload? %>
+      <%= button_to load_scenario_upload_path(@scenario, @upload), class: "btn btn-success btn-lg btn-block",
+                    form: { data: { confirm: (@upload.mode == "replace" ? "Replace the plan's current data with this file?" : nil) } } do %>
+        <%= glyph "ok" %> Load <%= pluralize(@upload.rows_ok, "row") %>
+      <% end %>
+    <% end %>
+    <p style="margin-top: 10px"><%= link_to "Upload another file", new_scenario_upload_path(@scenario) if policy(@scenario).upload? %></p>
+  </div>
+
+  <div class="col-md-8">
+    <% if @upload.series.any? %>
+      <div class="panel panel-default">
+        <div class="panel-heading"><h3 class="panel-title">Series in the file</h3></div>
+        <table class="table table-condensed table-striped table-compact">
+          <thead>
+            <tr><th>Product</th><th>Group</th><th class="num">Rows</th><th>From</th><th>To</th><th class="num">Months</th><th class="num">Gaps</th><th class="num">Negative</th><th>Length category</th></tr>
+          </thead>
+          <tbody>
+            <% @upload.series.each do |s| %>
+              <tr>
+                <td><strong><%= s[:code] %></strong> <%= s[:name] %></td>
+                <td><%= s[:group_code] %></td>
+                <td class="num"><%= s[:rows] %><% if s[:existing].to_i.positive? %> <small class="muted">+<%= s[:existing] %> existing</small><% end %></td>
+                <td><%= s[:first] %></td>
+                <td><%= s[:last] %></td>
+                <td class="num"><%= s[:length] %></td>
+                <td class="num<%= ' text-warning' if s[:gaps].to_i.positive? %>"><%= s[:gaps] %></td>
+                <td class="num<%= ' text-warning' if s[:negatives].to_i.positive? %>"><%= s[:negatives] %></td>
+                <td><%= length_category_label(s[:category]) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <% if @upload.issues.any? %>
+      <div class="panel panel-default">
+        <div class="panel-heading"><h3 class="panel-title">Errors and warnings</h3></div>
+        <div class="issues-table">
+          <table class="table table-condensed table-compact">
+            <thead><tr><th>Row</th><th>Column / series</th><th>Type</th><th>Message</th></tr></thead>
+            <tbody>
+              <% @upload.issues.first(500).each do |issue| %>
+                <tr class="<%= issue[:severity] == 'error' ? 'danger' : 'warning' %>">
+                  <td><%= issue[:row] || "–" %></td>
+                  <td><%= issue[:column] %></td>
+                  <td><%= issue[:severity] %></td>
+                  <td><%= issue[:message] %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        <% if @upload.issues.size > 500 %>
+          <div class="panel-footer small">Showing the first 500 of <%= @upload.issues.size %> messages.</div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>
