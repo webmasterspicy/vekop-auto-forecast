@@ -76,6 +76,24 @@ module ApplicationHelper
     content_tag(:span, "#{value.positive? ? '+' : ''}#{number_with_precision(value, precision: 1)}%", class: css)
   end
 
+  # "lag-12 autocorrelation 0.79 (> 0.3); index spread ±31.8% (> ±5%)"
+  def seasonality_test_summary(test)
+    return nil if test.blank?
+
+    t = test.to_h.with_indifferent_access
+    parts = []
+    if t[:acf12]
+      parts << "lag-12 autocorrelation #{number_with_precision(t[:acf12], precision: 2)} " \
+               "(seasonal above #{t[:acf12_threshold] || 0.3})"
+    end
+    if t[:index_spread]
+      parts << "index spread ±#{number_with_precision(t[:index_spread].to_f * 100, precision: 1)}% " \
+               "(seasonal above ±#{((t[:index_spread_threshold] || 0.05).to_f * 100).round}%)"
+    end
+    parts << t[:note].to_s.sub(/\Anote:\s*/i, "") if parts.empty? && t[:note]
+    parts.join("; ")
+  end
+
   def period_label(date) = date&.strftime("%Y-%m")
 
   def month_name(month) = Date::ABBR_MONTHNAMES[month]

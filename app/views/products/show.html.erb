@@ -93,7 +93,7 @@
           <tr><th>Series length</th><td><%= @result.observations_count %> months <%= length_category_label(@result.length_category) %></td></tr>
           <tr><th>Seasonal</th><td><%= yes_no(@result.seasonal?) %> <span class="muted small">(<%= @result.seasonality_source.to_s.humanize.downcase %>)</span></td></tr>
           <% if @result.seasonality_test.present? %>
-            <tr><th>Seasonality test</th><td class="small"><%= @result.seasonality_test.map { |k, v| "#{k}: #{v.is_a?(Numeric) ? v.round(3) : v}" }.join(", ") %></td></tr>
+            <tr><th>Seasonality test</th><td class="small"><%= seasonality_test_summary(@result.seasonality_test) %></td></tr>
           <% end %>
           <% if @result.holdout %>
             <tr><th>Hold-out</th><td>last <%= @result.holdout %> months</td></tr>
