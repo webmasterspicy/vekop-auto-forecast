@@ -1,0 +1,28 @@
+# Bundler
+/.bundle
+
+# Logs and temp files
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+/tmp/pids/*
+!/tmp/pids/
+!/tmp/pids/.keep
+
+# Compiled assets
+/public/assets
+
+# Secrets (production reads SECRET_KEY_BASE and friends from the environment)
+/config/master.key
+/config/credentials/*.key
+.env
+.env.*
+!.env.example
+
+# Tooling
+/coverage
+/node_modules
+.byebug_history
+.rspec_status
+*.local

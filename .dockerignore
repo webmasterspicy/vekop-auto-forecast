@@ -1,0 +1,11 @@
+.git
+.gitignore
+log/*
+tmp/*
+!log/.keep
+!tmp/.keep
+public/assets
+node_modules
+coverage
+.env
+config/master.key

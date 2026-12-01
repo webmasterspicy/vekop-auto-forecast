@@ -1,0 +1,27 @@
+# Development and test talk to the local Postgres container (see docker-compose.yml).
+# Production (Heroku app server -> AWS RDS) is configured through DATABASE_URL,
+# e.g. postgres://user:pass@vekop.xxxxxx.eu-central-1.rds.amazonaws.com:5432/vekop?sslmode=require
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  host: <%= ENV.fetch("DB_HOST", "localhost") %>
+  port: <%= ENV.fetch("DB_PORT", 5432) %>
+  username: <%= ENV.fetch("DB_USER", "postgres") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "postgres") %>
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+development:
+  <<: *default
+  database: vekop_forecast_development
+
+test:
+  <<: *default
+  database: vekop_forecast_test
+
+staging:
+  <<: *default
+  url: <%= ENV["DATABASE_URL"] %>
+
+production:
+  <<: *default
+  url: <%= ENV["DATABASE_URL"] %>

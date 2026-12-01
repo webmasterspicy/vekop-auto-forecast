@@ -1,0 +1,12 @@
+# Keep LF everywhere so scripts run inside the Linux containers on any host.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.eot binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
+*.xlsx binary
+*.pdf binary
