@@ -1,0 +1,23 @@
+<p>Dear <%= @user.display_name %>,</p>
+
+<% if @run.finished? %>
+  <p>The forecast for your plan <strong><%= @scenario.name %></strong> is ready
+    (<%= pluralize(@results.size, "product") %>, horizon <%= @run.horizon %> months).</p>
+
+  <table cellpadding="4" style="border-collapse: collapse; font-size: 13px;">
+    <tr style="background: #eee;"><th align="left">Product</th><th align="left">Method</th><th align="right">Accuracy</th></tr>
+    <% @results.first(15).each do |result| %>
+      <tr>
+        <td><%= result.product.code %> – <%= result.product.name %></td>
+        <td><%= result.manual_required? ? "manual planning required" : result.method_label %></td>
+        <td align="right"><%= result.accuracy ? "#{result.accuracy.round(1)}% #{result.accuracy_metric}" : "–" %></td>
+      </tr>
+    <% end %>
+  </table>
+  <% if @results.size > 15 %><p>… and <%= @results.size - 15 %> more.</p><% end %>
+<% else %>
+  <p>Unfortunately the forecast for your plan <strong><%= @scenario.name %></strong> could not be completed.</p>
+  <p>Error: <%= @run.error_message %></p>
+<% end %>
+
+<p><a href="<%= scenario_url(@scenario) %>">Open the plan</a></p>

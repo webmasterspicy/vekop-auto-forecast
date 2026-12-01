@@ -1,0 +1,33 @@
+<% content_for :title, "Copy plan" %>
+<% breadcrumb ["Dashboard", root_path], ["Forecasting", scenarios_path], [@scenario.name, scenario_path(@scenario)], ["New plan from this one"] %>
+
+<div class="page-header"><h1>New plan from <small><%= @scenario.name %></small></h1></div>
+
+<%= form_with url: copy_scenario_path(@scenario), method: :post, html: { class: "form-horizontal" } do %>
+  <div class="form-group">
+    <%= label_tag :name, "New plan name", class: "col-sm-3 control-label" %>
+    <div class="col-sm-6"><%= text_field_tag :name, @copy_name, class: "form-control" %></div>
+  </div>
+  <div class="form-group">
+    <div class="col-sm-offset-3 col-sm-9">
+      <div class="checkbox">
+        <label><%= check_box_tag :with_data, "1", true %> Keep the base data (products and monthly actuals)</label>
+      </div>
+      <div class="checkbox">
+        <label><%= check_box_tag :with_hierarchy, "1", true %> Keep the hierarchy (product groups, assignments and seasonal settings)</label>
+      </div>
+      <% if @scenario.active? %>
+        <div class="checkbox">
+          <label><%= check_box_tag :archive_source, "1", true %> Archive "<%= @scenario.name %>" (it becomes read-only)</label>
+        </div>
+      <% end %>
+      <p class="help-block small">Forecast results and manual corrections are not copied; run the forecast on the new plan.</p>
+    </div>
+  </div>
+  <div class="form-group">
+    <div class="col-sm-offset-3 col-sm-9">
+      <%= submit_tag "Create new plan", class: "btn btn-primary" %>
+      <%= link_to "Cancel", scenario_path(@scenario), class: "btn btn-default" %>
+    </div>
+  </div>
+<% end %>

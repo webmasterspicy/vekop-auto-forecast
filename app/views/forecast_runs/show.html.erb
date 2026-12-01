@@ -1,0 +1,27 @@
+<% content_for :title, "Forecast run" %>
+<% breadcrumb ["Dashboard", root_path], ["Forecasting", scenarios_path], [@scenario.name, scenario_path(@scenario)], ["Forecast run ##{@run.id}"] %>
+
+<div class="page-header"><h1>Forecast run <small><%= @scenario.name %></small></h1></div>
+
+<div class="run-progress js-run-progress" data-status-url="<%= scenario_forecast_run_path(@scenario, @run, format: :json) %>">
+  <p>
+    Status: <span class="js-run-status"><%= run_status_label(@run) %></span>
+    &middot; horizon <%= @run.horizon %> months
+    &middot; <span class="js-run-count"><%= @run.products_done %> / <%= @run.products_total %></span> products
+  </p>
+  <div class="progress">
+    <div class="progress-bar progress-bar-striped <%= 'active' if @run.in_progress? %> js-run-bar" role="progressbar"
+         style="width: <%= [@run.progress_percent, 3].max %>%"><%= @run.progress_percent %>%</div>
+  </div>
+  <p class="muted small js-run-hint">
+    <% if @run.in_progress? %>
+      The forecast runs in the background. You can leave this page; you will also get an e-mail when it is ready.
+    <% end %>
+  </p>
+  <div class="alert alert-danger js-run-error" style="<%= 'display:none' unless @run.failed? %>">
+    The forecast failed: <span class="js-run-error-text"><%= @run.error_message %></span>
+  </div>
+  <p class="js-run-done" style="<%= 'display:none' unless @run.finished? %>">
+    <%= link_to "Show the results", scenario_path(@scenario), class: "btn btn-primary" %>
+  </p>
+</div>

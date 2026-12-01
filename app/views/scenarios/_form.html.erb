@@ -1,0 +1,25 @@
+<%= form_with model: scenario, html: { class: "form-horizontal" } do |f| %>
+  <%= render "shared/form_errors", record: scenario %>
+  <%= render "shared/horizontal_field", f: f, field: :name, label: "Plan name", required: true,
+             hint: "e.g. \"Sales plan 2027\" or \"Budget scenario – optimistic\"" %>
+  <div class="form-group">
+    <%= f.label :description, class: "col-sm-3 control-label" %>
+    <div class="col-sm-6"><%= f.text_area :description, rows: 3, class: "form-control" %></div>
+  </div>
+  <div class="form-group<%= ' has-error' if scenario.errors[:horizon].any? %>">
+    <%= f.label :horizon, "Forecast horizon *", class: "col-sm-3 control-label" %>
+    <div class="col-sm-2">
+      <div class="input-group">
+        <%= f.number_field :horizon, min: 1, max: AppSetting.get(:max_horizon), class: "form-control" %>
+        <span class="input-group-addon">months</span>
+      </div>
+    </div>
+    <div class="col-sm-4"><span class="help-block small">Months ahead, default <%= AppSetting.get(:default_horizon) %>, at most <%= AppSetting.get(:max_horizon) %>.</span></div>
+  </div>
+  <div class="form-group">
+    <div class="col-sm-offset-3 col-sm-9">
+      <%= f.submit scenario.new_record? ? "Create plan" : "Save", class: "btn btn-primary" %>
+      <%= link_to "Cancel", scenario.new_record? ? scenarios_path : scenario_path(scenario), class: "btn btn-default" %>
+    </div>
+  </div>
+<% end %>

@@ -1,0 +1,4 @@
+<% content_for :title, "Edit plan" %>
+<% breadcrumb ["Dashboard", root_path], ["Forecasting", scenarios_path], [@scenario.name, scenario_path(@scenario)], ["Edit"] %>
+<div class="page-header"><h1>Edit plan</h1></div>
+<%= render "form", scenario: @scenario %>

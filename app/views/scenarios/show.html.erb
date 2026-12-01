@@ -1,0 +1,168 @@
+<% content_for :title, @scenario.name %>
+<% breadcrumb ["Dashboard", root_path], ["Forecasting", scenarios_path], [@scenario.name] %>
+<% policy = policy(@scenario) %>
+
+<div class="page-header">
+  <div class="pull-right">
+    <div class="btn-group">
+      <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <%= glyph "download-alt" %> Export <span class="caret"></span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-right">
+        <li><%= link_to "Forecast table (Excel)", scenario_export_forecast_path(@scenario) %></li>
+        <li><%= link_to "Plan data (CSV)", scenario_export_plan_path(@scenario) %></li>
+        <li><%= link_to "Raw data (CSV, upload format)", scenario_export_raw_path(@scenario) %></li>
+        <li role="separator" class="divider"></li>
+        <li><%= link_to "Report (CSV)", scenario_report_path(@scenario, format: :csv) %></li>
+        <li><%= link_to "Report (Excel)", scenario_report_path(@scenario, format: :xlsx) %></li>
+      </ul>
+    </div>
+    <%= link_to scenario_report_path(@scenario), class: "btn btn-default" do %><%= glyph "list-alt" %> Report<% end %>
+    <div class="btn-group">
+      <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown"><%= glyph "cog" %> Plan <span class="caret"></span></button>
+      <ul class="dropdown-menu dropdown-menu-right">
+        <% if policy.update? %>
+          <li><%= link_to "Edit name and horizon", edit_scenario_path(@scenario) %></li>
+        <% end %>
+        <li><%= link_to "New plan from this one…", copy_scenario_path(@scenario) %></li>
+        <% if policy.archive? %>
+          <li><%= link_to "Archive", archive_scenario_path(@scenario), method: :post,
+                          data: { confirm: "Archive this plan? It becomes read-only." } %></li>
+        <% end %>
+        <li role="separator" class="divider"></li>
+        <li><%= link_to "Delete plan", scenario_path(@scenario), method: :delete, class: "text-danger",
+                        data: { confirm: "Delete \"#{@scenario.name}\" with all its data and forecasts?" } %></li>
+      </ul>
+    </div>
+  </div>
+  <h1><%= @scenario.name %> <small><%= scenario_status_label(@scenario) %></small></h1>
+  <% if @scenario.description.present? %><p class="text-muted"><%= @scenario.description %></p><% end %>
+</div>
+
+<% if @scenario.archived? %>
+  <div class="alert alert-warning">
+    <%= glyph "lock" %> This plan was archived on <%= l @scenario.archived_at.to_date %> and is read-only.
+    <%= link_to "Copy it as a new plan", copy_scenario_path(@scenario), class: "alert-link" %> to continue working on it.
+  </div>
+<% end %>
+
+<% if @pending_run %>
+  <div class="alert alert-info">
+    <%= glyph "refresh" %> A forecast is running for this plan.
+    <%= link_to "Follow its progress", scenario_forecast_run_path(@scenario, @pending_run), class: "alert-link" %>.
+  </div>
+<% end %>
+
+<div class="row">
+  <div class="col-md-4">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">1. Data</h3></div>
+      <div class="panel-body">
+        <p>
+          <strong><%= pluralize(@plan.products.size, "product") %></strong>
+          <% if @plan.first_period %>
+            <br><span class="muted">actuals <%= period_label(@plan.first_period) %> – <%= period_label(@plan.last_actual_period) %></span>
+          <% end %>
+        </p>
+        <% if @last_upload %>
+          <p class="small muted">Last upload: <%= link_to @last_upload.filename, scenario_upload_path(@scenario, @last_upload) %>
+            (<%= @last_upload.status %>, <%= l @last_upload.created_at, format: :short %>)</p>
+        <% end %>
+        <% if policy.upload? %>
+          <%= link_to new_scenario_upload_path(@scenario), class: "btn btn-default btn-sm" do %><%= glyph "upload" %> Upload CSV<% end %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">2. Forecast</h3></div>
+      <div class="panel-body">
+        <% if @run %>
+          <p>Last run: <strong><%= l @run.finished_at, format: :short %></strong><br>
+            <span class="muted">horizon <%= @run.horizon %> months &middot; <%= pluralize(@run.products_total, "product") %></span></p>
+        <% else %>
+          <p class="muted">The forecast has not been run yet.</p>
+        <% end %>
+        <% if policy.run_forecast? && @plan.products.any? %>
+          <%= form_with url: scenario_forecast_runs_path(@scenario), method: :post, class: "form-inline" do %>
+            <div class="input-group input-group-sm" style="width: 140px; display: inline-table; vertical-align: middle">
+              <%= number_field_tag :horizon, @scenario.horizon, min: 1, max: AppSetting.get(:max_horizon), class: "form-control", title: "Horizon (months)" %>
+              <span class="input-group-addon">months</span>
+            </div>
+            <%= button_tag type: "submit", class: "btn btn-primary btn-sm", disabled: @pending_run.present? do %>
+              <%= glyph "play" %> <%= @run ? "Run again" : "Run forecast" %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">3. Hierarchy</h3></div>
+      <div class="panel-body">
+        <% if current_user.full? %>
+          <p><strong><%= pluralize(@groups.size, "product group") %></strong>
+            <br><span class="muted"><%= pluralize(@scenario.ungrouped_products.count, "product") %> not in a group</span></p>
+          <%= link_to scenario_product_groups_path(@scenario), class: "btn btn-default btn-sm" do %><%= glyph "th-list" %> Product groups<% end %>
+        <% else %>
+          <p class="muted">Product groups and group forecasts are part of the full version.</p>
+          <%= link_to "Upgrade", profile_path(anchor: "upgrade"), class: "btn btn-default btn-sm" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% if @run && @plan.products.any? %>
+  <%= line_chart_panel series_chart_data(@plan.aggregate(@plan.products)), id: "chart-total",
+        title: "All products", subtitle: "actuals, engine forecast and plan",
+        filename: "#{@scenario.name.parameterize}-total" %>
+<% end %>
+
+<div class="panel panel-default">
+  <div class="panel-heading"><h3 class="panel-title">Products</h3></div>
+  <table class="table table-striped table-condensed table-numbers">
+    <thead>
+      <tr>
+        <th>Code</th><th>Name</th><th>Group</th><th class="num">Months</th><th>Length category</th>
+        <th>Seasonality</th><th>Method chosen</th><th>Accuracy</th><th class="num">Plan total (<%= @run&.horizon || @scenario.horizon %> m)</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @plan.products.each do |product| %>
+        <% result = @plan.result_for(product) %>
+        <% months = @plan.actuals_for(product).size %>
+        <tr>
+          <td><%= link_to product.code, scenario_product_path(@scenario, product) %></td>
+          <td><%= product.name %></td>
+          <td><%= product.product_group&.code || content_tag(:span, "–", class: "muted") %></td>
+          <td class="num"><%= months %></td>
+          <td><%= length_category_label(SeriesLength.category(months)) %></td>
+          <td class="small">
+            <% if result %>
+              <%= result.seasonal? ? "seasonal" : "non-seasonal" %>
+              <span class="muted">(<%= result.seasonality_source.to_s.humanize.downcase %>)</span>
+            <% else %>
+              <span class="muted"><%= product.seasonality_setting.humanize.downcase %></span>
+            <% end %>
+          </td>
+          <td class="small"><%= result ? (result.manual_required? ? "–" : result.method_label) : content_tag(:span, "not run", class: "muted") %></td>
+          <td><%= accuracy_badge(result) if result %></td>
+          <td class="num">
+            <% plan = @plan.plan_for(product).values.compact %>
+            <%= plan.any? ? fmt_value(plan.sum) : "" %>
+            <% if result&.corrected? %><span class="label label-warning" title="Manually corrected">M</span><% end %>
+          </td>
+          <td class="text-right"><%= link_to "Planner", scenario_product_path(@scenario, product), class: "btn btn-xs btn-default" %></td>
+        </tr>
+      <% end %>
+      <% if @plan.products.empty? %>
+        <tr><td colspan="10" class="muted">No data yet. <%= link_to("Upload a CSV file", new_scenario_upload_path(@scenario)) if policy.upload? %></td></tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

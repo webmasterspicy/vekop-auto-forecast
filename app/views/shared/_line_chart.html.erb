@@ -1,0 +1,15 @@
+<div class="panel panel-default">
+  <div class="panel-heading">
+    <div class="btn-group btn-group-xs pull-right" role="group" aria-label="Export chart">
+      <button type="button" class="btn btn-default js-export-png" data-target="#<%= id %>" title="Download as PNG image"><%= glyph "picture" %> PNG</button>
+      <button type="button" class="btn btn-default js-export-pdf" data-target="#<%= id %>" title="Download as PDF"><%= glyph "file" %> PDF</button>
+    </div>
+    <h3 class="panel-title"><%= title %> <% if subtitle %><small><%= subtitle %></small><% end %></h3>
+  </div>
+  <div class="panel-body">
+    <div class="chart-box<%= ' small-chart' if small %>">
+      <canvas id="<%= id %>" class="js-line-chart" data-chart="<%= data.to_json %>"
+              data-filename="<%= filename %>" data-title="<%= title %>"></canvas>
+    </div>
+  </div>
+</div>

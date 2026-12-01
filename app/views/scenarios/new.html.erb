@@ -1,0 +1,11 @@
+<% content_for :title, "New plan" %>
+<% breadcrumb ["Dashboard", root_path], ["Forecasting", scenarios_path], ["New plan"] %>
+
+<div class="page-header"><h1>New plan <small>empty</small></h1></div>
+
+<p class="text-muted">
+  An empty plan starts without data: you upload a CSV file in the next step.
+  To start from an existing plan's data and product groups instead, use <strong>Copy</strong> on that plan.
+</p>
+
+<%= render "form", scenario: @scenario %>
