@@ -38,6 +38,8 @@ Rails.application.configure do
   # Inside Docker the browser reaches the app through the published port, and
   # web-console needs to trust the Docker network.
   config.web_console.permissions = %w[127.0.0.1 ::1 172.16.0.0/12 192.168.0.0/16 10.0.0.0/8]
+  # script/screenshots reaches the app as http://web:3000 inside the compose network.
+  config.hosts << "web"
 
   config.assets.debug = true
   config.assets.quiet = true
