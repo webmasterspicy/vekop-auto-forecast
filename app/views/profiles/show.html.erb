@@ -23,32 +23,52 @@
         <tr><th>Industry</th><td><%= @user.industry %></td></tr>
         <tr><th>Company size</th><td><%= @user.company_size %></td></tr>
         <tr><th>ERP system</th><td><%= @user.erp_system %></td></tr>
+        <tr><th>Newsletter</th><td>
+          <%= @user.newsletter? ? "subscribed#{" since #{l @user.newsletter_subscribed_at.to_date}" if @user.newsletter_subscribed_at}" : "not subscribed" %>
+        </td></tr>
         <tr><th>Member since</th><td><%= l @user.created_at.to_date %></td></tr>
       </table>
     </div>
+
+    <% if @subscriptions.any? %>
+      <div class="panel panel-default" id="subscriptions">
+        <div class="panel-heading"><h3 class="panel-title">Orders and subscriptions</h3></div>
+        <%= render "subscriptions/history", subscriptions: @subscriptions %>
+      </div>
+    <% end %>
   </div>
 
   <div class="col-md-5">
     <div class="panel panel-<%= @user.full? ? 'success' : 'info' %>" id="upgrade">
       <div class="panel-heading"><h3 class="panel-title">Subscription</h3></div>
       <div class="panel-body">
-        <% if @user.full? %>
+        <% if @current %>
+          <p>You have the <strong>full</strong> version: <%= @current.period_label.downcase %> subscription,
+            paid until <strong><%= l @user.subscribed_until %></strong>.</p>
+        <% elsif @user.full? %>
           <p>You have the <strong>full</strong> version: unlimited products, product groups, seasonal settings,
             manual corrections, the graphical planner and API access.</p>
-        <% elsif @user.upgrade_requested? %>
-          <p>You have requested the full version on <%= l @user.upgrade_requested_at.to_date %>.
-            Our team will contact you and activate it shortly.</p>
         <% else %>
           <p>You are on the free <strong>demo</strong> version (one product series per plan, fully automatic forecast).</p>
-          <p>The full version is a monthly subscription. To request it, complete your company profile and send the request.</p>
+          <p>The full version is a monthly, quarterly or annual subscription, paid by bank transfer.</p>
+        <% end %>
+
+        <% if @pending %>
+          <div class="alert alert-warning" style="margin-bottom: 10px">
+            Order <strong><%= @pending.reference %></strong> (<%= @pending.period_label.downcase %>,
+            <%= money(@pending.amount, @pending.currency) %>) is waiting for payment<% if @pending.payment_due_on %>,
+            due <%= l @pending.payment_due_on %><% end %>.
+          </div>
+          <%= link_to "Pro-forma invoice", subscription_path(@pending), class: "btn btn-default btn-sm" %>
+          <%= button_to "Cancel order", cancel_subscription_path(@pending), class: "btn btn-link btn-sm",
+                        form: { style: "display:inline", data: { confirm: "Cancel order #{@pending.reference}?" } } %>
+        <% else %>
           <% unless @user.profile_complete? %>
-            <p class="text-warning small">Missing: <%= @user.missing_profile_fields.map { |f| User.human_attribute_name(f) }.to_sentence %>.</p>
+            <p class="text-warning small">To subscribe, complete your company profile. Missing:
+              <%= @user.missing_profile_fields.map { |f| User.human_attribute_name(f) }.to_sentence %>.</p>
           <% end %>
-          <%= button_to "Request the full version", request_upgrade_profile_path, class: "btn btn-success",
-                        disabled: !@user.profile_complete?, form: { style: "display:inline" } %>
-          <% unless @user.profile_complete? %>
-            <%= link_to "Complete profile", edit_profile_path(upgrade: 1), class: "btn btn-link" %>
-          <% end %>
+          <%= link_to (@current ? "Renew" : "Subscribe"), new_subscription_path, class: "btn btn-success" %>
+          <%= link_to "Pricing", pricing_path, class: "btn btn-default" %>
         <% end %>
       </div>
     </div>

@@ -1,0 +1,9 @@
+# Recurring jobs (sidekiq-cron). Loaded when the Sidekiq server starts
+# (config/initializers/sidekiq.rb); visible under Admin → Background jobs → Cron.
+# Without a long-running worker (Heroku Scheduler), run the rake task instead:
+#   bin/rails subscriptions:maintain
+subscription_maintenance:
+  cron: "15 6 * * * Europe/Budapest"
+  class: "SubscriptionMaintenanceJob"
+  queue: default
+  description: "Daily: renewal reminders 7 days before a subscription ends; expire ended subscriptions and move their users back to the demo tier"

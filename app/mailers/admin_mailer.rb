@@ -1,7 +1,14 @@
 class AdminMailer < ApplicationMailer
-  def upgrade_requested(admin, user)
+  helper SubscriptionsHelper
+
+  # A user has ordered the full version; the payment is to be recorded when
+  # the bank transfer arrives.
+  def subscription_ordered(admin, subscription)
     @admin = admin
-    @user = user
-    mail to: admin.email, subject: "Upgrade request: #{user.display_name} (#{user.company})"
+    @subscription = subscription
+    @user = subscription.user
+    mail to: admin.email,
+         subject: "New order #{subscription.reference}: #{@user.display_name} (#{@user.company}), " \
+                  "#{subscription.period_label.downcase}, #{SubscriptionsHelper.money(subscription.amount, subscription.currency)}"
   end
 end

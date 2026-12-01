@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_130700) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_160100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -41,6 +41,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_130700) do
     t.jsonb "candidate_scores", default: [], null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "method_source"
+    t.text "method_note"
+    t.date "history_start"
     t.index ["forecast_run_id", "product_id"], name: "index_forecast_results_on_forecast_run_id_and_product_id", unique: true
     t.index ["product_id"], name: "index_forecast_results_on_product_id"
   end
@@ -90,6 +93,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_130700) do
     t.string "seasonality_setting", default: "auto", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "method_setting", default: "auto", null: false
+    t.date "history_start"
     t.index ["parent_id"], name: "index_product_groups_on_parent_id"
     t.index ["scenario_id", "code"], name: "index_product_groups_on_scenario_id_and_code", unique: true
     t.index ["scenario_id"], name: "index_product_groups_on_scenario_id"
@@ -104,6 +109,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_130700) do
     t.string "seasonality_setting", default: "auto", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "method_setting", default: "auto", null: false
+    t.date "history_start"
     t.index ["product_group_id"], name: "index_products_on_product_group_id"
     t.index ["scenario_id", "code"], name: "index_products_on_scenario_id_and_code", unique: true
     t.index ["scenario_id"], name: "index_products_on_scenario_id"
@@ -137,6 +144,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_130700) do
     t.index ["product_id"], name: "index_seasonal_indices_on_product_id"
     t.check_constraint "(product_id IS NULL) <> (product_group_id IS NULL)", name: "seasonal_indices_one_owner"
     t.check_constraint "month >= 1 AND month <= 12", name: "seasonal_indices_month_range"
+  end
+
+  create_table "subscriptions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "period", null: false
+    t.integer "months", null: false
+    t.decimal "amount", precision: 12, scale: 2, null: false
+    t.string "currency", null: false
+    t.string "status", default: "pending_payment", null: false
+    t.string "reference", null: false
+    t.string "payment_method", default: "bank_transfer", null: false
+    t.date "payment_due_on"
+    t.date "paid_on"
+    t.text "payment_note"
+    t.bigint "recorded_by_id"
+    t.date "starts_on"
+    t.date "ends_on"
+    t.datetime "reminder_sent_at"
+    t.datetime "expired_at"
+    t.datetime "cancelled_at"
+    t.bigint "cancelled_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cancelled_by_id"], name: "index_subscriptions_on_cancelled_by_id"
+    t.index ["recorded_by_id"], name: "index_subscriptions_on_recorded_by_id"
+    t.index ["reference"], name: "index_subscriptions_on_reference", unique: true
+    t.index ["status", "ends_on"], name: "index_subscriptions_on_status_and_ends_on"
+    t.index ["user_id"], name: "index_subscriptions_on_user_id"
+    t.check_constraint "months > 0", name: "subscriptions_months_positive"
+    t.check_constraint "status::text = ANY (ARRAY['pending_payment'::character varying, 'active'::character varying, 'expired'::character varying, 'cancelled'::character varying]::text[])", name: "subscriptions_status_values"
   end
 
   create_table "units", force: :cascade do |t|
@@ -199,10 +236,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_130700) do
     t.string "company_size"
     t.string "erp_system"
     t.datetime "upgrade_requested_at"
+    t.integer "failed_attempts", default: 0, null: false
+    t.string "unlock_token"
+    t.datetime "locked_at"
+    t.boolean "newsletter", default: false, null: false
+    t.datetime "newsletter_subscribed_at"
     t.index ["api_token"], name: "index_users_on_api_token", unique: true
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
+    t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true
   end
 
   add_foreign_key "forecast_results", "forecast_runs", on_delete: :cascade
@@ -220,6 +263,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_130700) do
   add_foreign_key "scenarios", "users"
   add_foreign_key "seasonal_indices", "product_groups", on_delete: :cascade
   add_foreign_key "seasonal_indices", "products", on_delete: :cascade
+  add_foreign_key "subscriptions", "users", column: "cancelled_by_id", on_delete: :nullify
+  add_foreign_key "subscriptions", "users", column: "recorded_by_id", on_delete: :nullify
+  add_foreign_key "subscriptions", "users", on_delete: :cascade
   add_foreign_key "uploads", "scenarios", on_delete: :cascade
   add_foreign_key "uploads", "users"
 end

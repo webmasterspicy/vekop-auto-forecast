@@ -7,12 +7,18 @@
 <% if current_user.demo? %>
   <div class="alert alert-info">
     You are using the <strong>demo</strong> version: one product series per plan, fully automatic forecasting.
-    <% if current_user.upgrade_requested? %>
-      Your request for the full version was sent on <%= l current_user.upgrade_requested_at.to_date %>.
+    <% if (pending = current_user.pending_subscription) %>
+      Your order <%= link_to pending.reference, subscription_path(pending), class: "alert-link" %> for the full version
+      is waiting for payment.
     <% else %>
-      <%= link_to "Upgrade to the full version", profile_path(anchor: "upgrade"), class: "alert-link" %>
+      <%= link_to "Subscribe to the full version", pricing_path, class: "alert-link" %>
       for product groups, seasonal settings, manual corrections and API access.
     <% end %>
+  </div>
+<% elsif (paid_until = current_user.subscribed_until) && paid_until.between?(Date.current, Date.current + 7) %>
+  <div class="alert alert-warning">
+    Your subscription to the full version ends on <strong><%= l paid_until %></strong>.
+    <%= link_to "Renew it", new_subscription_path, class: "alert-link" %> to keep product groups, corrections and API access.
   </div>
 <% end %>
 

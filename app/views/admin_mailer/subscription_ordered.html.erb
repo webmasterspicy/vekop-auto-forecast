@@ -1,0 +1,16 @@
+<p>A user has ordered the full version. Record the payment when the bank transfer arrives.</p>
+
+<table cellpadding="4" style="border-collapse: collapse;">
+  <tr><td><strong>Payment reference</strong></td><td><%= @subscription.reference %></td></tr>
+  <tr><td><strong>Period</strong></td><td><%= @subscription.period_label %> (<%= @subscription.duration %>)</td></tr>
+  <tr><td><strong>Amount</strong></td><td><%= money(@subscription.amount, @subscription.currency) %></td></tr>
+  <tr><td><strong>Payment due</strong></td><td><%= l @subscription.payment_due_on if @subscription.payment_due_on %></td></tr>
+  <tr><td><strong>Name</strong></td><td><%= @user.display_name %></td></tr>
+  <tr><td><strong>E-mail</strong></td><td><%= @user.email %></td></tr>
+  <tr><td><strong>Company</strong></td><td><%= @user.company %></td></tr>
+  <tr><td><strong>Address</strong></td><td><%= @user.company_address %></td></tr>
+  <tr><td><strong>Tax number</strong></td><td><%= @user.company_tax_number %></td></tr>
+  <tr><td><strong>Phone</strong></td><td><%= @user.phone %></td></tr>
+</table>
+
+<p><a href="<%= admin_subscription_url(@subscription) %>">Open the order in the admin area</a> to record the payment.</p>

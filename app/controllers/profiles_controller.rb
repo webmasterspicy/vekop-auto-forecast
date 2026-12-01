@@ -1,8 +1,12 @@
 # The user's own profile: contact details, the detailed company profile
-# needed for the full tier, the upgrade request and the API token.
+# needed for the full version, the subscription and its history, the
+# newsletter opt-in and the API token.
 class ProfilesController < ApplicationController
   def show
     @user = current_user
+    @subscriptions = @user.subscriptions.newest_first
+    @current = @user.current_subscription
+    @pending = @user.pending_subscription
   end
 
   def edit
@@ -12,24 +16,14 @@ class ProfilesController < ApplicationController
   def update
     @user = current_user
     if @user.update(profile_params)
-      redirect_to profile_path, notice: "Your profile has been saved."
+      # Coming from the subscribe flow: continue with the order.
+      if (period = params[:subscribe].presence_in(BillingPeriod::KEYS)) && @user.profile_complete?
+        redirect_to new_subscription_path(period: period), notice: "Your profile has been saved."
+      else
+        redirect_to profile_path, notice: "Your profile has been saved."
+      end
     else
       render :edit, status: :unprocessable_content
-    end
-  end
-
-  def request_upgrade
-    user = current_user
-    if user.full?
-      redirect_to profile_path, notice: "Your account already has the full version."
-    elsif !user.profile_complete?
-      redirect_to edit_profile_path(upgrade: 1),
-                  alert: "Please complete your company profile before requesting the full version."
-    else
-      user.request_upgrade!
-      UserMailer.upgrade_received(user).deliver_later
-      User.admins.find_each { |admin| AdminMailer.upgrade_requested(admin, user).deliver_later }
-      redirect_to profile_path, notice: "Thank you. We have received your request for the full version."
     end
   end
 
@@ -51,6 +45,6 @@ class ProfilesController < ApplicationController
 
   def profile_params
     params.expect(user: [:name, :company, :job_title, :phone, :company_address, :company_tax_number,
-                         :industry, :company_size, :erp_system])
+                         :industry, :company_size, :erp_system, :newsletter])
   end
 end

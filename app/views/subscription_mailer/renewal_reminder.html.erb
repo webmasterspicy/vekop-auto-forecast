@@ -1,0 +1,14 @@
+<p>Dear <%= @user.display_name %>,</p>
+
+<p>Your <%= @subscription.period_label.downcase %> subscription to the Auto-Forecast full version ends on
+  <strong><%= l @subscription.ends_on %></strong>.</p>
+
+<p>To keep the full version without interruption, renew it now: the new period starts the day after the current one
+  ends, so you lose no days.</p>
+
+<p><a href="<%= new_subscription_url(period: @subscription.period) %>"
+      style="display: inline-block; background: #5cb85c; color: #fff; padding: 8px 14px; text-decoration: none; border-radius: 3px;">Renew my subscription</a>
+  &nbsp; or <a href="<%= pricing_url %>">compare the periods</a></p>
+
+<p>If you do not renew, your account returns to the free demo version after <%= l @subscription.ends_on %>. Your plans
+  are kept, but the editing features of the full version and the API are no longer available.</p>

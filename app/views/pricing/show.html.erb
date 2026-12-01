@@ -1,0 +1,111 @@
+<% content_for :title, "Pricing" %>
+<% breadcrumb(*[(["Dashboard", root_path] if user_signed_in?), ["Pricing"]].compact) %>
+
+<div class="page-header">
+  <h1>Pricing <small>start free, subscribe when you need the full version</small></h1>
+</div>
+
+<% if @pending %>
+  <div class="alert alert-warning">
+    <%= glyph "time" %> Your order <strong><%= @pending.reference %></strong> (<%= @pending.period_label.downcase %>,
+    <%= money(@pending.amount, @pending.currency) %>) is waiting for payment.
+    <%= link_to "View the pro-forma invoice", subscription_path(@pending), class: "alert-link" %>
+  </div>
+<% elsif @current %>
+  <div class="alert alert-success">
+    <%= glyph "ok" %> Your <%= @current.period_label.downcase %> subscription runs until
+    <strong><%= l current_user.subscribed_until %></strong>. A new order extends it from the day after.
+  </div>
+<% end %>
+
+<% currency = BillingPeriod.currency %>
+<div class="row">
+  <div class="col-md-3 col-sm-6">
+    <div class="panel panel-default pricing-plan">
+      <div class="panel-heading"><h3 class="panel-title">Demo</h3></div>
+      <div class="panel-body">
+        <div class="price">Free</div>
+        <div class="price-unit">no time limit</div>
+        <p class="price-note muted">One product series per plan, fully automatic forecast.</p>
+        <% if user_signed_in? %>
+          <% if current_user.demo? %>
+            <span class="btn btn-default btn-block disabled">Your current version</span>
+          <% else %>
+            <span class="btn btn-default btn-block disabled">Included</span>
+          <% end %>
+        <% else %>
+          <%= link_to "Start free demo", new_user_registration_path, class: "btn btn-default btn-block" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <% @periods.each do |period| %>
+    <% recommended = period.key == "annual" %>
+    <div class="col-md-3 col-sm-6">
+      <div class="panel panel-<%= recommended ? 'success' : 'primary' %> pricing-plan<%= ' recommended' if recommended %>" id="plan-<%= period.key %>">
+        <div class="panel-heading">
+          <h3 class="panel-title">Full &middot; <%= period.label.downcase %>
+            <% if recommended %><span class="label label-warning">best value</span><% end %></h3>
+        </div>
+        <div class="panel-body">
+          <div class="price"><%= money(period.price, currency) %></div>
+          <div class="price-unit">per <%= period.months == 1 ? "month" : period.duration %></div>
+          <div class="price-note">
+            <% if period.months > 1 %>
+              <%= money(period.monthly_equivalent.round, currency) %> per month<br>
+              <% if period.savings.positive? %>
+                <span class="label label-success">save <%= money(period.savings, currency) %> (<%= period.savings_percent %>%)</span>
+              <% end %>
+            <% else %>
+              <span class="muted">flexible: pay month by month</span>
+            <% end %>
+          </div>
+          <%= link_to "Subscribe", new_subscription_path(period: period.key),
+                      class: "btn btn-#{recommended ? 'success' : 'primary'} btn-block" %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<div class="row">
+  <div class="col-md-7">
+    <h3>What is included</h3>
+    <table class="table table-striped feature-table">
+      <thead><tr><th></th><th class="check">Demo</th><th class="check">Full</th></tr></thead>
+      <tbody>
+        <% demo_products = AppSetting.get(:demo_max_products) %>
+        <tr><td>Products per plan</td><td class="check"><%= demo_products %></td><td class="check">unlimited</td></tr>
+        <% [["Automatic method selection with accuracy indicator", true],
+            ["Charts and reports; CSV, Excel, PNG and PDF export", true],
+            ["Plan archive and new plan from an earlier one", true],
+            ["Product groups and group forecasts", false],
+            ["Seasonal settings per product or group", false],
+            ["Manual corrections and trend breaks", false],
+            ["Graphical planner (drag the forecast on the chart)", false],
+            ["API for connecting your ERP system", false]].each do |feature, demo| %>
+          <tr>
+            <td><%= feature %></td>
+            <td class="check"><%= glyph(demo ? "ok" : "minus") %></td>
+            <td class="check"><%= glyph "ok" %></td>
+          </tr>
+        <% end %>
+        <tr><td>Registration</td><td class="check small">e-mail and password</td><td class="check small">plus a detailed company profile</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="col-md-5">
+    <h3>How it works</h3>
+    <ol class="feature-list">
+      <li>Register for free and try the demo version.</li>
+      <li>Complete your company profile and choose a period.</li>
+      <li>You receive a pro-forma invoice by e-mail with a payment reference.</li>
+      <li>Pay by bank transfer, quoting the reference. The full version is activated as soon as the payment arrives.</li>
+      <li>A week before the period ends we remind you by e-mail. Renewing extends the subscription from its end date.</li>
+    </ol>
+    <p class="small muted">Prices in <%= currency %>. There is no automatic renewal: if you do not renew, the account
+      returns to the demo version and your plans are kept.</p>
+  </div>
+</div>

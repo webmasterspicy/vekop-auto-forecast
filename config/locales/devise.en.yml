@@ -11,7 +11,7 @@ en:
       inactive: "Your account is not activated yet."
       account_disabled: "Your account has been disabled. Please contact the administrator."
       invalid: "Invalid %{authentication_keys} or password."
-      locked: "Your account is locked."
+      locked: "Your account is locked after too many failed sign-in attempts. Use the unlock link we have e-mailed you, or try again in an hour."
       last_attempt: "You have one more attempt before your account is locked."
       not_found_in_database: "Invalid %{authentication_keys} or password."
       timeout: "Your session expired. Please sign in again to continue."

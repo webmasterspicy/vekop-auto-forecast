@@ -1,0 +1,11 @@
+<% if @subscribed_until && @subscribed_until >= Date.current %>
+  <div class="alert alert-info">
+    <%= glyph "refresh" %> You have a paid subscription until <strong><%= l @subscribed_until %></strong>.
+    This order is a <strong>renewal</strong>: the new period starts on <%= l(@subscribed_until + 1) %>,
+    or on the payment date if the payment arrives later.
+  </div>
+<% elsif current_user.full? %>
+  <div class="alert alert-info">
+    Your account already has the full version (arranged by our team). A subscription keeps it on a regular basis.
+  </div>
+<% end %>

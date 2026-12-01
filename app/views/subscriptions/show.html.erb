@@ -1,0 +1,89 @@
+<% content_for :title, "Order #{@subscription.reference}" %>
+<% breadcrumb ["Dashboard", root_path], ["My profile", profile_path], ["Order #{@subscription.reference}"] %>
+<% pay = payment_settings %>
+
+<div class="page-header">
+  <div class="pull-right hidden-print">
+    <%= link_to "#", class: "btn btn-default js-print" do %><%= glyph "print" %> Print<% end %>
+    <% if policy(@subscription).cancel? %>
+      <%= button_to "Cancel order", cancel_subscription_path(@subscription), class: "btn btn-danger",
+                    form: { style: "display:inline", data: { confirm: "Cancel order #{@subscription.reference}?" } } %>
+    <% end %>
+  </div>
+  <h1>Order <%= @subscription.reference %> <small><%= subscription_status_label(@subscription) %></small></h1>
+</div>
+
+<% if @subscription.pending_payment? %>
+  <div class="alert alert-<%= @subscription.overdue? ? 'danger' : 'warning' %> hidden-print">
+    <%= glyph "time" %> <strong>Waiting for payment.</strong> Please transfer
+    <strong><%= money(@subscription.amount, @subscription.currency) %></strong>
+    <% if @subscription.payment_due_on %>by <strong><%= l @subscription.payment_due_on %></strong><% end %>,
+    quoting the payment reference <strong><%= @subscription.reference %></strong>. The full version is activated when
+    the payment arrives.
+  </div>
+<% elsif @subscription.paid? %>
+  <div class="alert alert-success hidden-print">
+    <%= glyph "ok" %> Paid on <%= l @subscription.paid_on %>. Full version: <strong><%= subscription_validity(@subscription) %></strong>.
+  </div>
+<% end %>
+
+<div class="panel panel-default pro-forma">
+  <div class="panel-heading">
+    <h3 class="panel-title">Pro-forma invoice <span class="reference"><%= @subscription.reference %></span></h3>
+  </div>
+  <div class="panel-body">
+    <p class="muted">Issued <%= l @subscription.created_at.to_date %>
+      <% if @subscription.payment_due_on %>&middot; payment due <strong><%= l @subscription.payment_due_on %></strong><% end %></p>
+
+    <div class="row">
+      <div class="col-sm-6">
+        <h4>Seller</h4>
+        <p><%= pay["seller_name"] %><br>
+          <% if pay["seller_address"].present? %><%= pay["seller_address"] %><br><% end %>
+          <% if pay["seller_tax_number"].present? %>Tax number: <%= pay["seller_tax_number"] %><% end %></p>
+      </div>
+      <div class="col-sm-6">
+        <h4>Buyer</h4>
+        <p><%= @subscription.user.company %><br>
+          <%= @subscription.user.company_address %><br>
+          <% if @subscription.user.company_tax_number.present? %>Tax number: <%= @subscription.user.company_tax_number %><br><% end %>
+          <%= @subscription.user.display_name %>, <%= @subscription.user.email %></p>
+      </div>
+    </div>
+
+    <table class="table table-bordered">
+      <thead><tr><th>Item</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Auto-Forecast full version: <%= @subscription.period_label.downcase %> subscription (<%= @subscription.duration %>)</td>
+          <td class="num"><%= money(@subscription.amount, @subscription.currency) %></td>
+        </tr>
+        <tr>
+          <th class="text-right">Amount to pay</th>
+          <th class="num"><%= money(@subscription.amount, @subscription.currency) %></th>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="table table-condensed" style="width: auto">
+      <tr><th>Payment method</th><td><%= @subscription.payment_method_label %></td></tr>
+      <% if pay["bank_account"].present? %>
+        <tr><th>Beneficiary</th><td><%= pay["seller_name"] %></td></tr>
+        <% if pay["bank_name"].present? %><tr><th>Bank</th><td><%= pay["bank_name"] %></td></tr><% end %>
+        <tr><th>Account number</th><td><%= pay["bank_account"] %></td></tr>
+        <% if pay["bank_swift"].present? %><tr><th>SWIFT / BIC</th><td><%= pay["bank_swift"] %></td></tr><% end %>
+      <% else %>
+        <tr><th>Account number</th><td class="muted">we will send you the bank details separately</td></tr>
+      <% end %>
+      <tr><th>Payment reference</th><td><strong class="reference"><%= @subscription.reference %></strong> (transfer comment)</td></tr>
+    </table>
+
+    <% if pay["payment_instructions"].present? %>
+      <%= simple_format(pay["payment_instructions"], class: "small") %>
+    <% end %>
+    <p class="small muted">This pro-forma invoice is a request for payment, not a tax invoice. The invoice is issued
+      after the payment has arrived.</p>
+  </div>
+</div>
+
+<p class="hidden-print"><%= link_to "Back to my profile", profile_path(anchor: "upgrade") %></p>

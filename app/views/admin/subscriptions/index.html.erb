@@ -1,0 +1,63 @@
+<% content_for :title, "Subscriptions" %>
+<div class="page-header"><h1>Administration</h1></div>
+<%= render "admin/nav" %>
+
+<% if @bank_details_missing %>
+  <div class="alert alert-warning">
+    <%= glyph "warning-sign" %> The bank account is not set, so pro-forma invoices go out without an account number.
+    Fill in the payment details under <%= link_to "Settings", admin_settings_path(anchor: "subscription-and-payment"), class: "alert-link" %>.
+  </div>
+<% end %>
+
+<ul class="nav nav-pills" style="margin-bottom: 12px">
+  <li class="<%= 'active' if @status.nil? %>"><%= link_to "All (#{@counts.values.sum})", admin_subscriptions_path(q: params[:q]) %></li>
+  <% Subscription::STATUSES.each do |status| %>
+    <li class="<%= 'active' if @status == status %>">
+      <%= link_to "#{Subscription::STATUS_LABELS[status]} (#{@counts[status].to_i})", admin_subscriptions_path(status: status, q: params[:q]) %>
+    </li>
+  <% end %>
+</ul>
+
+<%= form_with url: admin_subscriptions_path, method: :get, class: "form-inline", style: "margin-bottom: 15px" do %>
+  <%= hidden_field_tag :status, @status if @status %>
+  <div class="form-group">
+    <%= text_field_tag :q, params[:q], class: "form-control input-sm", size: 34,
+                       placeholder: "Payment reference, e-mail, name or company" %>
+  </div>
+  <%= submit_tag "Search", class: "btn btn-default btn-sm", name: nil %>
+  <%= link_to "Reset", admin_subscriptions_path, class: "btn btn-link btn-sm" %>
+<% end %>
+
+<table class="table table-striped table-condensed">
+  <thead>
+    <tr>
+      <th>Reference</th><th>User</th><th>Period</th><th class="num">Amount</th><th>Status</th>
+      <th>Ordered</th><th>Due / paid</th><th>Valid</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @subscriptions.each do |subscription| %>
+      <tr class="<%= 'danger' if subscription.overdue? %>">
+        <td class="nowrap"><%= link_to subscription.reference, admin_subscription_path(subscription) %></td>
+        <td><%= link_to subscription.user.email, admin_user_path(subscription.user) %><br><small class="muted"><%= subscription.user.company %></small></td>
+        <td><%= subscription.period_label %></td>
+        <td class="num"><%= money(subscription.amount, subscription.currency) %></td>
+        <td><%= subscription_status_label(subscription) %></td>
+        <td class="small nowrap"><%= l subscription.created_at.to_date %></td>
+        <td class="small nowrap">
+          <% if subscription.paid? %>paid <%= l subscription.paid_on %>
+          <% elsif subscription.payment_due_on %>due <%= l subscription.payment_due_on %><% end %>
+        </td>
+        <td class="small nowrap"><%= subscription_validity(subscription) %></td>
+        <td class="text-right">
+          <% if subscription.pending_payment? %>
+            <%= link_to "Record payment", admin_subscription_path(subscription), class: "btn btn-xs btn-success" %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<% if @subscriptions.empty? %><p class="muted">No orders match the filter.</p><% end %>
+
+<%= paginate @subscriptions, theme: "twitter-bootstrap-3" %>

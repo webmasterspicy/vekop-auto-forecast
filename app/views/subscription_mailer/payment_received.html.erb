@@ -1,0 +1,17 @@
+<p>Dear <%= @user.display_name %>,</p>
+
+<p>Thank you: we have received your payment of <strong><%= @amount %></strong> for order
+  <%= @subscription.reference %> (<%= @subscription.period_label.downcase %> subscription).</p>
+
+<p>Your <strong>full version</strong> is active from <strong><%= l @subscription.starts_on %></strong>
+  to <strong><%= l @subscription.ends_on %></strong>. You can now:</p>
+<ul>
+  <li>forecast any number of products in a plan and organise them into product groups,</li>
+  <li>set seasonality per product or group,</li>
+  <li>correct forecast values, set trend breaks and use the graphical planner,</li>
+  <li>connect your ERP system through the API (generate a token on your profile page).</li>
+</ul>
+
+<p>We will remind you by e-mail a week before the subscription ends. The invoice is sent separately.</p>
+
+<p><a href="<%= root_url %>">Open Auto-Forecast</a></p>

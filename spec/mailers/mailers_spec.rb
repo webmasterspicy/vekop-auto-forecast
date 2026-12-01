@@ -12,9 +12,14 @@ RSpec.describe "E-mails" do
       expect(mail.body.decoded).to include("Anna Planner")
     end
 
-    it "confirms an upgrade request" do
-      expect(described_class.upgrade_received(user).subject)
-        .to eq("We have received your request for the full version")
+    it "sends a link to set the password when an administrator has created the account" do
+      mail = described_class.account_created(user, "raw-token-123")
+
+      expect(mail.to).to eq(["anna@example.com"])
+      expect(mail.subject).to eq("Your Auto-Forecast account has been created")
+      body = mail.body.decoded
+      expect(body).to include("/users/password/edit?reset_password_token=raw-token-123", "valid for 6 hours",
+                              "Forgot your password?", "/users/password/new")
     end
 
     it "announces a tier change in both directions" do
@@ -25,13 +30,15 @@ RSpec.describe "E-mails" do
   end
 
   describe AdminMailer do
-    it "tells an administrator about an upgrade request" do
+    it "tells an administrator about a new order" do
       admin = create(:user, :admin, email: "boss@example.com")
+      order = create(:subscription, :annual, user: user, reference: "AF-2026-123456")
 
-      mail = described_class.upgrade_requested(admin, user)
+      mail = described_class.subscription_ordered(admin, order)
 
       expect(mail.to).to eq(["boss@example.com"])
-      expect(mail.subject).to eq("Upgrade request: Anna Planner (Example Kft.)")
+      expect(mail.subject).to eq("New order AF-2026-123456: Anna Planner (Example Kft.), annual, 99 000 HUF")
+      expect(mail.body.decoded).to include("/admin/subscriptions/#{order.id}", "1111 Budapest, Teszt utca 1.")
     end
   end
 

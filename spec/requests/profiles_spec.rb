@@ -18,23 +18,48 @@ RSpec.describe "Profile" do
     expect(user.reload).to have_attributes(job_title: "Planner", company_size: "10-49")
   end
 
-  describe "upgrade request" do
-    it "asks for the company profile first" do
-      post request_upgrade_profile_path
+  describe "subscription panel" do
+    it "offers the subscription to a demo user and names the missing profile fields" do
+      get profile_path
 
-      expect(response).to redirect_to(edit_profile_path(upgrade: 1))
-      expect(user.reload.upgrade_requested_at).to be_nil
+      expect(response.body).to include("free <strong>demo</strong> version", new_subscription_path, pricing_path)
+      expect(response.body).to include("To subscribe, complete your company profile")
+      expect(response.body).not_to include("Request the full version")
     end
 
-    it "records the request and e-mails the user and the administrators" do
-      user.update!(attributes_for(:user, :with_profile).slice(*User::PROFILE_FIELDS))
-      admin = create(:user, :admin)
+    it "shows an order waiting for payment with its pro-forma invoice" do
+      order = create(:subscription, user: user)
 
-      expect { post request_upgrade_profile_path }
-        .to have_enqueued_mail(UserMailer, :upgrade_received).with(user)
-        .and have_enqueued_mail(AdminMailer, :upgrade_requested).with(admin, user)
+      get profile_path
 
-      expect(user.reload).to be_upgrade_requested
+      expect(response.body).to include(order.reference, "is waiting for payment", subscription_path(order),
+                                       cancel_subscription_path(order), "Orders and subscriptions")
+    end
+
+    it "shows the paid period and a renewal link" do
+      paid = create(:subscription, :annual, :active, user: user)
+      user.update!(tier: "full")
+
+      get profile_path
+
+      expect(response.body).to include("annual subscription", "paid until <strong>#{I18n.l(paid.ends_on)}</strong>", "Renew")
+    end
+  end
+
+  describe "newsletter" do
+    it "subscribes and unsubscribes from the profile form" do
+      get edit_profile_path
+      expect(response.body).to include("Send me the Auto-Forecast newsletter")
+
+      patch profile_path, params: { user: { newsletter: "1" } }
+      expect(user.reload).to be_newsletter
+      expect(user.newsletter_subscribed_at).to be_present
+
+      get profile_path
+      expect(response.body).to include("subscribed since")
+
+      patch profile_path, params: { user: { newsletter: "0" } }
+      expect(user.reload).not_to be_newsletter
     end
   end
 

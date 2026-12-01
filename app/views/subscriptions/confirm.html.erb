@@ -1,0 +1,58 @@
+<% content_for :title, "Confirm your order" %>
+<% breadcrumb ["Dashboard", root_path], ["Pricing", pricing_path], ["Subscribe", new_subscription_path], ["Confirm"] %>
+
+<div class="page-header"><h1>Confirm your order <small>step 2 of 2</small></h1></div>
+
+<%= render "renewal_note" %>
+
+<div class="row">
+  <div class="col-md-6">
+    <div class="panel panel-primary">
+      <div class="panel-heading"><h3 class="panel-title">Order</h3></div>
+      <table class="table">
+        <tr><th style="width: 40%">Product</th><td>Auto-Forecast full version</td></tr>
+        <tr><th>Period</th><td><%= @period.label %> subscription (<%= @period.duration %>)
+          <%= link_to "change", new_subscription_path, class: "small" %></td></tr>
+        <tr><th>Price</th><td><strong><%= money(@period.price, @period.currency) %></strong>
+          <% if @period.months > 1 %><span class="small muted">(<%= money(@period.monthly_equivalent.round, @period.currency) %> per month)</span><% end %></td></tr>
+        <tr><th>Starts</th><td>
+          <% if @subscribed_until && @subscribed_until >= Date.current %>
+            <%= l(@subscribed_until + 1) %>, after your current subscription
+            <span class="small muted">(if paid by then)</span>
+          <% else %>
+            on the day your payment arrives
+          <% end %>
+        </td></tr>
+        <tr><th>Payment</th><td>Bank transfer against a pro-forma invoice, due within <%= pluralize(AppSetting.get(:payment_due_days), "day") %></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="panel panel-default">
+      <div class="panel-heading">
+        <%= link_to edit_profile_path(subscribe: @period.key), class: "btn btn-default btn-xs pull-right" do %><%= glyph "pencil" %> Edit<% end %>
+        <h3 class="panel-title">Billing details (from your company profile)</h3>
+      </div>
+      <table class="table">
+        <tr><th style="width: 40%">Company</th><td><%= current_user.company %></td></tr>
+        <tr><th>Address</th><td><%= current_user.company_address %></td></tr>
+        <tr><th>Tax number</th><td><%= current_user.company_tax_number.presence || content_tag(:span, "not given", class: "muted") %></td></tr>
+        <tr><th>Contact</th><td><%= current_user.display_name %>, <%= current_user.email %></td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<p class="text-muted">
+  When you place the order, we e-mail you a pro-forma invoice with the bank details and a payment reference.
+  The full version is activated as soon as your payment arrives. There is no automatic renewal; we remind you a week
+  before the subscription ends. You can cancel the order until it is paid.
+</p>
+
+<%= form_with url: subscriptions_path, method: :post, local: true do %>
+  <%= hidden_field_tag :period, @period.key %>
+  <%= submit_tag "Place order (#{money(@period.price, @period.currency)})", class: "btn btn-success btn-lg", name: nil,
+                 data: { disable_with: "Placing order..." } %>
+  <%= link_to "Change period", new_subscription_path, class: "btn btn-link" %>
+<% end %>

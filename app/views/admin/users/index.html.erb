@@ -2,6 +2,12 @@
 <div class="page-header"><h1>Administration</h1></div>
 <%= render "admin/nav" %>
 
+<p class="pull-right">
+  <%= link_to new_admin_user_path, class: "btn btn-primary btn-sm" do %><%= glyph "plus" %> New user<% end %>
+  <%= link_to newsletter_export_admin_users_path(format: :csv), class: "btn btn-default btn-sm",
+              title: "Confirmed, enabled users who opted in to the newsletter" do %><%= glyph "download-alt" %> Export newsletter list (CSV)<% end %>
+</p>
+
 <%= form_with url: admin_users_path, method: :get, class: "form-inline", style: "margin-bottom: 15px" do %>
   <div class="form-group">
     <%= text_field_tag :q, params[:q], class: "form-control input-sm", placeholder: "Name, e-mail or company" %>
@@ -13,7 +19,12 @@
     <%= select_tag :role, options_for_select([["All roles", ""], ["User", "user"], ["Admin", "admin"]], params[:role]), class: "form-control input-sm" %>
   </div>
   <div class="form-group">
-    <%= select_tag :status, options_for_select([["Any status", ""], ["Disabled", "disabled"], ["Upgrade requested", "upgrade"]], params[:status]), class: "form-control input-sm" %>
+    <%= select_tag :status, options_for_select([["Any status", ""], ["Disabled", "disabled"], ["Locked", "locked"],
+                                                ["Order waiting for payment", "payment"]], params[:status]), class: "form-control input-sm" %>
+  </div>
+  <div class="form-group">
+    <%= select_tag :newsletter, options_for_select([["Newsletter: any", ""], ["Newsletter: subscribed", "yes"],
+                                                    ["Newsletter: not subscribed", "no"]], params[:newsletter]), class: "form-control input-sm" %>
   </div>
   <%= submit_tag "Filter", class: "btn btn-default btn-sm", name: nil %>
   <%= link_to "Reset", admin_users_path, class: "btn btn-link btn-sm" %>
@@ -29,13 +40,15 @@
   <tbody>
     <% @users.each do |user| %>
       <tr class="<%= 'text-muted' if user.disabled? %>">
-        <td><%= link_to user.email, admin_user_path(user) %></td>
+        <td><%= link_to user.email, admin_user_path(user) %>
+          <% if user.newsletter? %><%= glyph "envelope", title: "Newsletter subscriber" %><% end %></td>
         <td><%= user.name %></td>
         <td><%= user.company %></td>
-        <td><%= tier_badge(user) %><% if user.upgrade_requested? %> <span class="label label-warning" title="Upgrade requested">!</span><% end %></td>
+        <td><%= tier_badge(user) %><% if @pending_user_ids.include?(user.id) %> <span class="label label-warning" title="Order waiting for payment">!</span><% end %></td>
         <td><%= role_badge(user) %></td>
         <td>
           <% if user.disabled? %><span class="label label-danger">disabled</span>
+          <% elsif user.access_locked? %><span class="label label-danger">locked</span>
           <% elsif user.confirmed_at.nil? %><span class="label label-warning">unconfirmed</span>
           <% else %><span class="label label-success">active</span><% end %>
         </td>

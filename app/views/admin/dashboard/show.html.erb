@@ -11,8 +11,8 @@
   </div>
   <div class="col-sm-3">
     <div class="panel panel-default"><div class="panel-body text-center">
-      <div class="stat"><%= @pending_upgrades.size %></div>upgrade requests
-      <div class="small muted"><%= link_to "show", admin_users_path(status: "upgrade") %></div>
+      <div class="stat"><%= @pending_orders.size %></div>orders waiting for payment
+      <div class="small muted"><%= link_to "show", admin_subscriptions_path(status: "pending_payment") %></div>
     </div></div>
   </div>
   <div class="col-sm-3">
@@ -32,17 +32,18 @@
 <div class="row">
   <div class="col-md-6">
     <div class="panel panel-warning">
-      <div class="panel-heading"><h3 class="panel-title">Pending upgrade requests</h3></div>
+      <div class="panel-heading"><h3 class="panel-title">Orders waiting for payment</h3></div>
       <table class="table table-condensed">
-        <% @pending_upgrades.each do |user| %>
-          <tr>
-            <td><%= link_to user.display_name, admin_user_path(user) %><br><small class="muted"><%= user.company %></small></td>
-            <td class="small"><%= l user.upgrade_requested_at, format: :short %></td>
-            <td class="text-right"><%= link_to "Review", edit_admin_user_path(user), class: "btn btn-xs btn-default" %></td>
+        <% @pending_orders.each do |subscription| %>
+          <tr class="<%= 'danger' if subscription.overdue? %>">
+            <td><%= link_to subscription.user.display_name, admin_user_path(subscription.user) %><br><small class="muted"><%= subscription.user.company %></small></td>
+            <td class="small nowrap"><%= subscription.reference %><br><%= subscription.period_label %>, <%= money(subscription.amount, subscription.currency) %></td>
+            <td class="small nowrap">ordered <%= l subscription.created_at.to_date %><% if subscription.payment_due_on %><br>due <%= l subscription.payment_due_on %><% end %></td>
+            <td class="text-right"><%= link_to "Record payment", admin_subscription_path(subscription), class: "btn btn-xs btn-default" %></td>
           </tr>
         <% end %>
-        <% if @pending_upgrades.empty? %>
-          <tr><td class="muted">No pending requests.</td></tr>
+        <% if @pending_orders.empty? %>
+          <tr><td class="muted">No orders waiting for payment.</td></tr>
         <% end %>
       </table>
     </div>

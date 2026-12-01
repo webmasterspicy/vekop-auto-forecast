@@ -1,6 +1,10 @@
 <ul class="nav nav-tabs" style="margin-bottom: 20px">
   <%= nav_item "Overview", admin_root_path, active: controller_name == "dashboard" %>
   <%= nav_item "User directory", admin_users_path, icon: "user", active: controller_name == "users" %>
+  <% waiting = Subscription.pending_payment.count %>
+  <li class="<%= 'active' if controller_name == 'subscriptions' %>">
+    <%= link_to admin_subscriptions_path do %><%= glyph "credit-card" %> Subscriptions<% if waiting.positive? %> <span class="badge" title="Orders waiting for payment"><%= waiting %></span><% end %><% end %>
+  </li>
   <%= nav_item "Units", admin_units_path, icon: "tags", active: controller_name == "units" %>
   <%= nav_item "Settings", admin_settings_path, icon: "wrench", active: controller_name == "settings" %>
   <li><%= link_to "/admin/sidekiq", target: "_blank", rel: "noopener" do %><%= glyph "tasks" %> Background jobs<% end %></li>

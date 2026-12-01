@@ -1,0 +1,35 @@
+<% content_for :title, "New user" %>
+<div class="page-header"><h1>Administration</h1></div>
+<%= render "admin/nav" %>
+
+<h3>New user</h3>
+<p class="text-muted">The account is created with a confirmed e-mail address and a random password. The user receives an
+  e-mail with a link to set the password (valid for <%= Devise.reset_password_within.inspect %>; "Forgot your
+  password?" sends a new one).</p>
+
+<%= form_with model: @user, url: admin_users_path, html: { class: "form-horizontal" } do |f| %>
+  <%= render "shared/form_errors", record: @user %>
+
+  <%= render "shared/horizontal_field", f: f, field: :name, label: "Name", required: true %>
+  <%= render "shared/horizontal_field", f: f, field: :email, label: "E-mail", required: true, type: :email_field %>
+  <%= render "shared/horizontal_field", f: f, field: :company, label: "Company" %>
+  <div class="form-group">
+    <%= f.label :tier, class: "col-sm-3 control-label" %>
+    <div class="col-sm-4">
+      <%= f.select :tier, [["Demo (free)", "demo"], ["Full (manual, without subscription)", "full"]], {}, class: "form-control" %>
+    </div>
+  </div>
+  <div class="form-group">
+    <%= f.label :role, class: "col-sm-3 control-label" %>
+    <div class="col-sm-4">
+      <%= f.select :role, [["User", "user"], ["Administrator", "admin"]], {}, class: "form-control" %>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <div class="col-sm-offset-3 col-sm-9">
+      <%= f.submit "Create user and send e-mail", class: "btn btn-primary" %>
+      <%= link_to "Cancel", admin_users_path, class: "btn btn-default" %>
+    </div>
+  </div>
+<% end %>

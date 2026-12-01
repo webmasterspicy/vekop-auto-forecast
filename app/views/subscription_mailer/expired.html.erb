@@ -1,0 +1,10 @@
+<p>Dear <%= @user.display_name %>,</p>
+
+<p>Your subscription to the Auto-Forecast full version (<%= @subscription.reference %>) ended on
+  <strong><%= l @subscription.ends_on %></strong>, and your account is now on the free <strong>demo</strong> version.</p>
+
+<p>Your plans are kept. Product groups, seasonal settings, manual corrections, the graphical planner and the API are
+  available again as soon as you subscribe.</p>
+
+<p><a href="<%= pricing_url %>"
+      style="display: inline-block; background: #5cb85c; color: #fff; padding: 8px 14px; text-decoration: none; border-radius: 3px;">Subscribe again</a></p>

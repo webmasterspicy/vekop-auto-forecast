@@ -38,6 +38,7 @@
               <% end %>
             </ul>
             <ul class="nav navbar-nav navbar-right">
+              <%= nav_item "Pricing", pricing_path, icon: "shopping-cart", active: %w[pricing subscriptions].include?(controller_name) %>
               <li class="dropdown">
                 <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
                   <span class="glyphicon glyphicon-user"></span> <%= current_user.display_name %>
@@ -57,6 +58,7 @@
             </ul>
           <% else %>
             <ul class="nav navbar-nav navbar-right">
+              <%= nav_item "Pricing", pricing_path, active: controller_name == "pricing" %>
               <li><%= link_to "Sign in", new_user_session_path %></li>
               <li><%= link_to "Register", new_user_registration_path %></li>
             </ul>
@@ -95,6 +97,7 @@
       <div class="container">
         <span class="pull-left">&copy; <%= Date.current.year %> Spicy Analytics Kft. &middot; Auto-Forecast prototype</span>
         <span class="pull-right">
+          <%= link_to "Project and results", project_path %> &middot;
           <%= link_to "API documentation", api_docs_path %>
         </span>
       </div>

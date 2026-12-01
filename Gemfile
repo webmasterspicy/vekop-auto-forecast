@@ -18,6 +18,8 @@ gem "pundit"
 
 # Background jobs (forecast runs, e-mails) on Redis
 gem "sidekiq"
+# Daily scheduled jobs (subscription reminders and expiry), MIT licence
+gem "sidekiq-cron"
 
 # Data import/export
 gem "csv"

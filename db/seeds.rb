@@ -11,6 +11,9 @@
 SAMPLES = Rails.root.join("data/samples")
 PASSWORD = ENV.fetch("SEED_PASSWORD", "password123")
 
+# db:prepare also seeds a newly created test database; the specs build their own data.
+return if Rails.env.test?
+
 if User.exists?(email: "admin@example.com")
   puts "Seed data already present – nothing to do."
   return
@@ -98,6 +101,14 @@ ActiveRecord::Base.transaction do
   first = demo.scenarios.create!(name: "My first forecast", horizon: 12)
   load_csv(first, demo, "single_product.csv")
   run_forecast(first, demo)
+
+  # ---- Subscription: full@example.com has a paid annual subscription ---------------
+  # Ordered and paid two months ago, recorded by the administrator (no e-mails).
+  paid_on = Date.current - 60
+  order = Subscription.order_for(full, "annual", today: paid_on)
+  order.created_at = paid_on.in_time_zone.change(hour: 10)
+  order.save!
+  order.activate!(paid_on: paid_on, note: "Bank transfer (seed data)", recorded_by: User.find_by!(email: "admin@example.com"))
 end
 
 puts "Seeded: #{User.count} users, #{Scenario.count} plans, #{Product.count} products, #{ForecastRun.count} forecast runs."

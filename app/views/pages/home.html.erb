@@ -55,7 +55,7 @@
   </div>
   <div class="col-md-6">
     <div class="panel panel-primary">
-      <div class="panel-heading"><strong>Full</strong> &middot; monthly subscription</div>
+      <div class="panel-heading"><strong>Full</strong> &middot; monthly, quarterly or annual subscription</div>
       <div class="panel-body">
         <ul class="feature-list">
           <li>Any number of products, product groups and group forecasts</li>
@@ -63,7 +63,13 @@
           <li>Manual corrections, trend breaks and the graphical planner</li>
           <li>API for connecting your ERP system</li>
         </ul>
+        <%= link_to "See pricing", pricing_path, class: "btn btn-primary btn-sm" %>
       </div>
     </div>
   </div>
 </div>
+
+<p class="text-center">
+  <%= glyph "info-sign" %> Auto-Forecast is the result of the R&amp;D project VEKOP-2.1.7-15.
+  <%= link_to "Read about the project and the algorithm test results", project_path %>.
+</p>

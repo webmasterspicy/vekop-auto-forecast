@@ -28,6 +28,9 @@
             <%= f.label :password_confirmation %>
             <%= f.password_field :password_confirmation, autocomplete: "new-password", class: "form-control" %>
           </div>
+          <div class="checkbox">
+            <label><%= f.check_box :newsletter %> Send me the Auto-Forecast newsletter (product news and forecasting tips). You can unsubscribe at any time on your profile page.</label>
+          </div>
           <%= f.submit "Register", class: "btn btn-primary btn-block" %>
         <% end %>
       </div>

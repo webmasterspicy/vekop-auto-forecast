@@ -1,0 +1,22 @@
+<%# Orders and subscriptions of one user. Locals: subscriptions, admin (opt) %>
+<% admin = local_assigns.fetch(:admin, false) %>
+<table class="table table-condensed table-striped">
+  <thead>
+    <tr><th>Reference</th><th>Period</th><th class="num">Amount</th><th>Status</th><th>Valid</th><th>Ordered</th></tr>
+  </thead>
+  <tbody>
+    <% subscriptions.each do |subscription| %>
+      <tr>
+        <td class="nowrap"><%= link_to subscription.reference, admin ? admin_subscription_path(subscription) : subscription_path(subscription) %></td>
+        <td><%= subscription.period_label %></td>
+        <td class="num"><%= money(subscription.amount, subscription.currency) %></td>
+        <td><%= subscription_status_label(subscription) %></td>
+        <td class="small nowrap"><%= subscription_validity(subscription) %></td>
+        <td class="small nowrap"><%= l subscription.created_at.to_date %></td>
+      </tr>
+    <% end %>
+    <% if subscriptions.empty? %>
+      <tr><td colspan="6" class="muted">No orders yet.</td></tr>
+    <% end %>
+  </tbody>
+</table>

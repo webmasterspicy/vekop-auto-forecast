@@ -10,7 +10,7 @@ class ApplicationController < ActionController::Base
   private
 
   def configure_permitted_parameters
-    devise_parameter_sanitizer.permit(:sign_up, keys: %i[name company])
+    devise_parameter_sanitizer.permit(:sign_up, keys: %i[name company newsletter])
     devise_parameter_sanitizer.permit(:account_update, keys: %i[name])
   end
 
@@ -19,7 +19,7 @@ class ApplicationController < ActionController::Base
       case exception.query.to_s
       when "manage_hierarchy?", "adjust_seasonality?", "correct_plan?"
         if current_user&.demo? && exception.record.is_a?(Scenario) && exception.record.active?
-          "This feature is part of the full version. Complete your profile and request an upgrade."
+          "This feature is part of the full version. See the pricing page to subscribe."
         else
           "Archived plans are read-only. Copy the plan to continue working on it."
         end

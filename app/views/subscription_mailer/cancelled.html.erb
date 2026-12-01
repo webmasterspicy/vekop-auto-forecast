@@ -1,0 +1,16 @@
+<p>Dear <%= @user.display_name %>,</p>
+
+<% if @subscription.paid? %>
+  <p>Your <%= @subscription.period_label.downcase %> subscription <%= @subscription.reference %>
+    (<%= subscription_validity(@subscription) %>) has been cancelled by our team.</p>
+<% else %>
+  <p>Your order <%= @subscription.reference %> for the <%= @subscription.period_label.downcase %> subscription
+    (<%= @amount %>) has been cancelled by our team. Please do not pay the pro-forma invoice of this order.</p>
+<% end %>
+
+<% if @downgraded %>
+  <p>Your account is now on the free <strong>demo</strong> version. Your plans are kept.</p>
+<% end %>
+
+<p>If you have any questions, simply reply to this e-mail. You can place a new order on the
+  <a href="<%= pricing_url %>">pricing page</a> at any time.</p>

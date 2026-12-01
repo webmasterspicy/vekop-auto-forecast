@@ -1,7 +1,9 @@
 # Key/value master data edited by admins: period settings and the default
-# parameters of the forecasting module.
+# parameters of the forecasting module; subscription prices and the payment
+# details printed on the pro-forma invoice (section "Subscription").
 class AppSetting < ApplicationRecord
-  Definition = Struct.new(:key, :type, :default, :label, :hint, :range, keyword_init: true)
+  Definition = Struct.new(:key, :type, :default, :label, :hint, :range, :section, keyword_init: true)
+  SUBSCRIPTION = "Subscription and payment".freeze
 
   DEFINITIONS = [
     Definition.new(key: "default_horizon", type: :integer, default: 12, range: 1..24,
@@ -24,7 +26,42 @@ class AppSetting < ApplicationRecord
                    hint: "Used for the default reporting interval."),
     Definition.new(key: "currency", type: :string, default: "HUF",
                    label: "Currency for turnover figures",
-                   hint: "Shown next to turnover values in reports.")
+                   hint: "Shown next to turnover values in reports."),
+    # ---- Subscription and payment (full version, paid by bank transfer) ----
+    Definition.new(key: "subscription_currency", type: :string, default: "HUF", section: SUBSCRIPTION,
+                   label: "Subscription currency",
+                   hint: "Currency of the prices below, the pro-forma invoices and the orders."),
+    Definition.new(key: "price_monthly", type: :decimal, default: 9_900, range: 0..100_000_000, section: SUBSCRIPTION,
+                   label: "Price: monthly subscription",
+                   hint: "Price of 1 month of the full version."),
+    Definition.new(key: "price_quarterly", type: :decimal, default: 26_900, range: 0..100_000_000, section: SUBSCRIPTION,
+                   label: "Price: quarterly subscription",
+                   hint: "Price of 3 months. The pricing page shows the saving against 3 × the monthly price."),
+    Definition.new(key: "price_annual", type: :decimal, default: 99_000, range: 0..100_000_000, section: SUBSCRIPTION,
+                   label: "Price: annual subscription",
+                   hint: "Price of 12 months. The pricing page shows the saving against 12 × the monthly price."),
+    Definition.new(key: "payment_due_days", type: :integer, default: 8, range: 1..60, section: SUBSCRIPTION,
+                   label: "Payment due (days after the order)",
+                   hint: "Due date printed on the pro-forma invoice."),
+    Definition.new(key: "seller_name", type: :string, default: "Spicy Analytics Kft.", section: SUBSCRIPTION,
+                   label: "Seller name", hint: "Printed on the pro-forma invoice."),
+    Definition.new(key: "seller_address", type: :string, default: "", section: SUBSCRIPTION,
+                   label: "Seller address", hint: "Fill in: printed on the pro-forma invoice."),
+    Definition.new(key: "seller_tax_number", type: :string, default: "", section: SUBSCRIPTION,
+                   label: "Seller tax number", hint: "Fill in: printed on the pro-forma invoice."),
+    Definition.new(key: "bank_name", type: :string, default: "", section: SUBSCRIPTION,
+                   label: "Bank name", hint: "Fill in before taking orders: the bank of the account below."),
+    Definition.new(key: "bank_account", type: :string, default: "", section: SUBSCRIPTION,
+                   label: "Bank account number / IBAN",
+                   hint: "Fill in before taking orders: customers transfer the subscription fee to this account."),
+    Definition.new(key: "bank_swift", type: :string, default: "", section: SUBSCRIPTION,
+                   label: "SWIFT / BIC", hint: "For transfers from abroad (optional)."),
+    Definition.new(key: "payment_instructions", type: :text, section: SUBSCRIPTION,
+                   default: "Please transfer the amount by the due date and quote the payment reference in the " \
+                            "transfer comment. The full version is activated as soon as the payment arrives, and " \
+                            "the invoice is sent by e-mail.",
+                   label: "Payment instructions",
+                   hint: "Shown on the pro-forma invoice and in the order e-mail.")
   ].index_by(&:key).freeze
 
   validates :key, presence: true, uniqueness: true, inclusion: { in: DEFINITIONS.keys }

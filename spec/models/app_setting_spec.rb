@@ -17,6 +17,25 @@ RSpec.describe AppSetting do
       expect(described_class.get("currency")).to eq("HUF")
     end
 
+    it "has subscription prices and payment details, with the bank details left empty to fill in" do
+      expect(described_class.get(:subscription_currency)).to eq("HUF")
+      expect(%i[price_monthly price_quarterly price_annual].map { |key| described_class.get(key) })
+        .to eq([9_900, 26_900, 99_000])
+      expect(described_class.get(:payment_due_days)).to eq(8)
+      expect(described_class.get(:seller_name)).to eq("Spicy Analytics Kft.")
+      expect(%i[bank_account bank_name seller_address].map { |key| described_class.get(key) }).to all(eq(""))
+      expect(described_class.get(:payment_instructions)).to include("payment reference")
+      expect(described_class::DEFINITIONS["bank_account"].section).to eq("Subscription and payment")
+    end
+
+    it "keeps multi-line text and validates prices" do
+      described_class.set(:payment_instructions, "Line one\nLine two")
+      expect(described_class.get(:payment_instructions)).to eq("Line one\nLine two")
+
+      expect(described_class.set(:price_annual, "-5").errors[:value]).to include("must be between 0 and 100000000")
+      expect(described_class.set(:price_annual, "99 000").errors[:value]).to include("must be a number")
+    end
+
     it "raises for an unknown key" do
       expect { described_class.get(:colour) }.to raise_error(KeyError)
     end

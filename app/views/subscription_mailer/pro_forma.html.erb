@@ -1,0 +1,73 @@
+<% pay = payment_settings %>
+<p>Dear <%= @user.display_name %>,</p>
+
+<p>Thank you for ordering the full version of Auto-Forecast. This e-mail is your <strong>pro-forma invoice</strong>:
+  please pay the amount below by bank transfer. The full version is activated as soon as the payment arrives.</p>
+
+<h2 style="font-size: 18px; margin: 20px 0 5px;">Pro-forma invoice <%= @subscription.reference %></h2>
+<p style="margin-top: 0; color: #777;">
+  Issued <%= l @subscription.created_at.to_date %>
+  <% if @subscription.payment_due_on %>&middot; payment due <strong><%= l @subscription.payment_due_on %></strong><% end %>
+</p>
+
+<table width="100%" cellpadding="6" style="border-collapse: collapse; margin-bottom: 12px;">
+  <tr>
+    <td valign="top" width="50%" style="border: 1px solid #ddd;">
+      <strong>Seller</strong><br>
+      <%= pay["seller_name"] %><br>
+      <% if pay["seller_address"].present? %><%= pay["seller_address"] %><br><% end %>
+      <% if pay["seller_tax_number"].present? %>Tax number: <%= pay["seller_tax_number"] %><% end %>
+    </td>
+    <td valign="top" style="border: 1px solid #ddd;">
+      <strong>Buyer</strong><br>
+      <%= @user.company %><br>
+      <%= @user.company_address %><br>
+      <% if @user.company_tax_number.present? %>Tax number: <%= @user.company_tax_number %><br><% end %>
+      <%= @user.display_name %>, <%= @user.email %>
+    </td>
+  </tr>
+</table>
+
+<table width="100%" cellpadding="6" style="border-collapse: collapse; margin-bottom: 12px;">
+  <tr style="background: #f5f5f5;">
+    <th align="left" style="border: 1px solid #ddd;">Item</th>
+    <th align="right" style="border: 1px solid #ddd;">Amount</th>
+  </tr>
+  <tr>
+    <td style="border: 1px solid #ddd;">
+      Auto-Forecast full version: <%= @subscription.period_label.downcase %> subscription (<%= @subscription.duration %>)
+    </td>
+    <td align="right" style="border: 1px solid #ddd;"><%= @amount %></td>
+  </tr>
+  <tr>
+    <td align="right" style="border: 1px solid #ddd;"><strong>Amount to pay</strong></td>
+    <td align="right" style="border: 1px solid #ddd;"><strong><%= @amount %></strong></td>
+  </tr>
+</table>
+
+<table cellpadding="4" style="border-collapse: collapse; margin-bottom: 12px;">
+  <tr><td><strong>Payment method</strong></td><td><%= @subscription.payment_method_label %></td></tr>
+  <% if pay["bank_account"].present? %>
+    <tr><td><strong>Beneficiary</strong></td><td><%= pay["seller_name"] %></td></tr>
+    <% if pay["bank_name"].present? %><tr><td><strong>Bank</strong></td><td><%= pay["bank_name"] %></td></tr><% end %>
+    <tr><td><strong>Account number</strong></td><td><%= pay["bank_account"] %></td></tr>
+    <% if pay["bank_swift"].present? %><tr><td><strong>SWIFT / BIC</strong></td><td><%= pay["bank_swift"] %></td></tr><% end %>
+  <% else %>
+    <tr><td><strong>Account number</strong></td><td>we will send you the bank details separately</td></tr>
+  <% end %>
+  <tr><td><strong>Payment reference</strong></td><td><strong><%= @subscription.reference %></strong> (please quote it in the transfer comment)</td></tr>
+</table>
+
+<% if pay["payment_instructions"].present? %>
+  <%= simple_format(pay["payment_instructions"]) %>
+<% end %>
+
+<% if @current %>
+  <p>Your current subscription runs until <strong><%= l @current.ends_on %></strong>. This order extends it: the new
+    period starts on <%= l(@current.ends_on + 1) %>, or on the payment date if the payment arrives later.</p>
+<% end %>
+
+<p><a href="<%= subscription_url(@subscription) %>">View the order online</a> (you can print it or cancel it there).</p>
+
+<p style="color: #777; font-size: 12px;">This pro-forma invoice is a request for payment, not a tax invoice. The invoice
+  is issued after the payment has arrived.</p>

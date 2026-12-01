@@ -1,0 +1,31 @@
+<% content_for :title, "Subscribe" %>
+<% breadcrumb ["Dashboard", root_path], ["Pricing", pricing_path], ["Subscribe"] %>
+
+<div class="page-header"><h1>Subscribe to the full version <small>step 1 of 2: choose a period</small></h1></div>
+
+<%= render "renewal_note" %>
+
+<%= form_with url: new_subscription_path, method: :get, local: true do %>
+  <table class="table table-hover period-choice">
+    <thead>
+      <tr><th style="width: 30px"></th><th>Period</th><th class="num">Price</th><th class="num">Per month</th><th class="num">Saving</th></tr>
+    </thead>
+    <tbody>
+      <% @periods.each do |period| %>
+        <tr data-period="<%= period.key %>">
+          <td><%= radio_button_tag :period, period.key, period.key == "annual", id: "period_#{period.key}" %></td>
+          <td><label for="period_<%= period.key %>"><strong><%= period.label %></strong> (<%= period.duration %>)</label></td>
+          <td class="num"><%= money(period.price, period.currency) %></td>
+          <td class="num"><%= money(period.monthly_equivalent.round, period.currency) %></td>
+          <td class="num">
+            <% if period.savings.positive? %>
+              <span class="text-success"><%= money(period.savings, period.currency) %> (<%= period.savings_percent %>%)</span>
+            <% else %>–<% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <%= submit_tag "Continue", class: "btn btn-primary", name: nil %>
+  <%= link_to "Back to pricing", pricing_path, class: "btn btn-link" %>
+<% end %>

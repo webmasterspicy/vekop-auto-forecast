@@ -1,0 +1,74 @@
+<% content_for :title, @subscription.reference %>
+<div class="page-header"><h1>Administration</h1></div>
+<%= render "admin/nav" %>
+<% user = @subscription.user %>
+
+<h3>Order <%= @subscription.reference %> <%= subscription_status_label(@subscription) %>
+  <small><%= link_to user.email, admin_user_path(user) %> <%= tier_badge(user) %></small></h3>
+
+<div class="row">
+  <div class="col-md-6">
+    <table class="table table-condensed">
+      <tr><th style="width: 40%">Payment reference</th><td><strong><%= @subscription.reference %></strong></td></tr>
+      <tr><th>Period</th><td><%= @subscription.period_label %> (<%= @subscription.duration %>)</td></tr>
+      <tr><th>Amount</th><td><%= money(@subscription.amount, @subscription.currency) %></td></tr>
+      <tr><th>Payment method</th><td><%= @subscription.payment_method_label %></td></tr>
+      <tr><th>Ordered</th><td><%= l @subscription.created_at, format: :short %></td></tr>
+      <tr><th>Payment due</th><td class="<%= 'text-danger' if @subscription.overdue? %>"><%= @subscription.payment_due_on ? l(@subscription.payment_due_on) : "–" %></td></tr>
+      <tr><th>Paid on</th><td><%= @subscription.paid_on ? l(@subscription.paid_on) : "–" %>
+        <% if @subscription.recorded_by %><span class="small muted">(recorded by <%= @subscription.recorded_by.email %>)</span><% end %></td></tr>
+      <tr><th>Valid</th><td><%= subscription_validity(@subscription) %></td></tr>
+      <% if @subscription.payment_note.present? %><tr><th>Payment note</th><td><%= @subscription.payment_note %></td></tr><% end %>
+      <% if @subscription.reminder_sent_at %><tr><th>Renewal reminder</th><td>sent <%= l @subscription.reminder_sent_at, format: :short %></td></tr><% end %>
+      <% if @subscription.expired_at %><tr><th>Expired</th><td><%= l @subscription.expired_at, format: :short %></td></tr><% end %>
+      <% if @subscription.cancelled_at %>
+        <tr><th>Cancelled</th><td><%= l @subscription.cancelled_at, format: :short %>
+          <% if @subscription.cancelled_by %><span class="small muted">by <%= @subscription.cancelled_by.email %></span><% end %></td></tr>
+      <% end %>
+    </table>
+  </div>
+
+  <div class="col-md-6">
+    <% if policy(@subscription).record_payment? %>
+      <div class="panel panel-success">
+        <div class="panel-heading"><h3 class="panel-title">Record payment</h3></div>
+        <div class="panel-body">
+          <p class="small">When the bank transfer quoting <strong><%= @subscription.reference %></strong> has arrived. The
+            subscription starts on the payment date, or the day after the user's current subscription ends
+            <% if (paid_until = user.subscribed_until) && paid_until >= Date.current %>(currently <%= l paid_until %>)<% end %>.
+            The user becomes full and is e-mailed.</p>
+          <%= form_with url: record_payment_admin_subscription_path(@subscription), method: :post, local: true do %>
+            <div class="form-group">
+              <%= label_tag :paid_on, "Payment date" %>
+              <%= date_field_tag :paid_on, Date.current, max: Date.current, min: @subscription.created_at.to_date, class: "form-control", required: true %>
+            </div>
+            <div class="form-group">
+              <%= label_tag :note, "Note (optional)" %>
+              <%= text_field_tag :note, nil, class: "form-control", placeholder: "e.g. bank statement 2026/245" %>
+            </div>
+            <%= submit_tag "Record payment", class: "btn btn-success", name: nil %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <% if policy(@subscription).admin_cancel? %>
+      <%= button_to (@subscription.active? ? "Cancel subscription" : "Cancel order"), cancel_admin_subscription_path(@subscription),
+                    class: "btn btn-danger btn-sm",
+                    form: { data: { confirm: @subscription.active? ? "Cancel this paid subscription? The user goes back to demo unless another subscription covers today, and is e-mailed." : "Cancel this order? The user is e-mailed." } } %>
+    <% end %>
+  </div>
+</div>
+
+<h4>Buyer</h4>
+<table class="table table-condensed" style="width: auto">
+  <tr><th>Company</th><td><%= user.company %></td></tr>
+  <tr><th>Address</th><td><%= user.company_address %></td></tr>
+  <tr><th>Tax number</th><td><%= user.company_tax_number %></td></tr>
+  <tr><th>Contact</th><td><%= user.display_name %>, <%= user.email %>, <%= user.phone %></td></tr>
+</table>
+
+<% if @history.any? %>
+  <h4>Other orders of this user</h4>
+  <%= render "subscriptions/history", subscriptions: @history, admin: true %>
+<% end %>

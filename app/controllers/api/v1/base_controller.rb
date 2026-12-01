@@ -7,6 +7,13 @@ module Api
     class BaseController < ActionController::API
       include ActionController::HttpAuthentication::Token::ControllerMethods
 
+      # At most 300 requests per minute per API token (per IP address for
+      # requests without a token); then 429 Too Many Requests.
+      RATE_LIMIT = 300
+      RATE_LIMIT_PERIOD = 1.minute
+      rate_limit to: RATE_LIMIT, within: RATE_LIMIT_PERIOD, name: "api", store: RateLimits.store,
+                 by: :rate_limit_key, with: :rate_limit_exceeded
+
       before_action :authenticate!
 
       rescue_from ActiveRecord::RecordNotFound do
@@ -39,6 +46,19 @@ module Api
       end
 
       def period(date) = date&.strftime("%Y-%m")
+
+      # The token is hashed so it never appears in a cache key.
+      def rate_limit_key
+        token, _options = ActionController::HttpAuthentication::Token.token_and_options(request)
+        token.present? ? "token:#{Digest::SHA256.hexdigest(token)}" : "ip:#{request.remote_ip}"
+      end
+
+      def rate_limit_exceeded
+        response.set_header("Retry-After", RATE_LIMIT_PERIOD.to_i.to_s)
+        render_error :too_many_requests,
+                     "Rate limit exceeded: at most #{RATE_LIMIT} requests per minute per API token. " \
+                     "Retry after #{RATE_LIMIT_PERIOD.to_i} seconds."
+      end
     end
   end
 end

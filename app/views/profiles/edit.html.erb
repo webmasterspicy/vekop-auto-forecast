@@ -3,12 +3,15 @@
 
 <div class="page-header"><h1>Edit profile</h1></div>
 
-<% if params[:upgrade] %>
-  <div class="alert alert-info">To request the full version please fill in the detailed company profile below.</div>
+<% subscribe = params[:subscribe].presence_in(BillingPeriod::KEYS) %>
+<% if subscribe || params[:upgrade] %>
+  <div class="alert alert-info">To subscribe to the full version please fill in the detailed company profile below:
+    the pro-forma invoice is issued to your company.<% if subscribe %> After saving you continue with your order.<% end %></div>
 <% end %>
 
 <%= form_with model: @user, url: profile_path, method: :patch, html: { class: "form-horizontal" } do |f| %>
   <%= render "shared/form_errors", record: @user %>
+  <%= hidden_field_tag :subscribe, subscribe if subscribe %>
 
   <fieldset>
     <legend>Contact</legend>
@@ -30,6 +33,17 @@
       </div>
     </div>
     <%= render "shared/horizontal_field", f: f, field: :erp_system, label: "ERP system", hint: "e.g. SAP, Microsoft Dynamics, Kulcs-Soft" %>
+  </fieldset>
+
+  <fieldset>
+    <legend>Newsletter</legend>
+    <div class="form-group">
+      <div class="col-sm-offset-3 col-sm-7">
+        <div class="checkbox">
+          <label><%= f.check_box :newsletter %> Send me the Auto-Forecast newsletter (product news and forecasting tips)</label>
+        </div>
+      </div>
+    </div>
   </fieldset>
 
   <div class="form-group">

@@ -2,25 +2,35 @@
 <div class="page-header"><h1>Administration</h1></div>
 <%= render "admin/nav" %>
 
-<p class="text-muted">Period settings and default parameters of the forecasting module.</p>
+<p class="text-muted">Period settings, default parameters of the forecasting module, subscription prices and payment details.</p>
 
 <%= form_with url: admin_settings_path, method: :patch, html: { class: "form-horizontal" } do %>
-  <% AppSetting::DEFINITIONS.each_value do |definition| %>
-    <div class="form-group<%= ' has-error' if @errors[definition.key] %>">
-      <%= label_tag "settings_#{definition.key}", definition.label, class: "col-sm-4 control-label" %>
-      <div class="col-sm-3">
-        <% if definition.key == "fiscal_year_start_month" %>
-          <%= select_tag "settings[#{definition.key}]",
-                         options_for_select((1..12).map { |m| [Date::MONTHNAMES[m], m] }, @values[definition.key].to_i),
-                         class: "form-control", id: "settings_#{definition.key}" %>
-        <% else %>
-          <%= text_field_tag "settings[#{definition.key}]", @values[definition.key], class: "form-control", id: "settings_#{definition.key}" %>
-        <% end %>
-      </div>
-      <div class="col-sm-5">
-        <span class="help-block small"><%= @errors[definition.key] || definition.hint %></span>
-      </div>
-    </div>
+  <% AppSetting::DEFINITIONS.values.group_by { |d| d.section || "Forecasting and reporting" }.each do |section, definitions| %>
+    <fieldset id="<%= section.parameterize %>">
+      <legend><%= section %></legend>
+      <% definitions.each do |definition| %>
+        <% wide = %i[string text].include?(definition.type) %>
+        <div class="form-group<%= ' has-error' if @errors[definition.key] %>">
+          <%= label_tag "settings_#{definition.key}", definition.label, class: "col-sm-4 control-label" %>
+          <div class="col-sm-<%= wide ? 4 : 3 %>">
+            <% if definition.key == "fiscal_year_start_month" %>
+              <%= select_tag "settings[#{definition.key}]",
+                             options_for_select((1..12).map { |m| [Date::MONTHNAMES[m], m] }, @values[definition.key].to_i),
+                             class: "form-control", id: "settings_#{definition.key}" %>
+            <% elsif definition.type == :text %>
+              <%= text_area_tag "settings[#{definition.key}]", @values[definition.key], rows: 4, class: "form-control", id: "settings_#{definition.key}" %>
+            <% else %>
+              <% value = @values[definition.key] %>
+              <% value = value.to_i if value.is_a?(Float) && value == value.round %>
+              <%= text_field_tag "settings[#{definition.key}]", value, class: "form-control", id: "settings_#{definition.key}" %>
+            <% end %>
+          </div>
+          <div class="col-sm-<%= wide ? 4 : 5 %>">
+            <span class="help-block small"><%= @errors[definition.key] || definition.hint %></span>
+          </div>
+        </div>
+      <% end %>
+    </fieldset>
   <% end %>
   <div class="form-group">
     <div class="col-sm-offset-4 col-sm-8"><%= submit_tag "Save settings", class: "btn btn-primary" %></div>

@@ -1,0 +1,20 @@
+/* ---- Pricing and subscriptions ------------------------------------------ */
+.pricing-plan { text-align: center; }
+.pricing-plan .panel-body { min-height: 190px; }
+.pricing-plan .price { font-size: 28px; font-weight: bold; line-height: 1.2; margin: 6px 0 2px; }
+.pricing-plan .price-unit { color: #777; font-size: 13px; }
+.pricing-plan .price-note { min-height: 40px; margin-top: 8px; font-size: 12px; }
+.pricing-plan.recommended { border-width: 2px; }
+.feature-table td.check, .feature-table th.check { text-align: center; width: 22%; }
+.feature-table .glyphicon-ok { color: #5cb85c; }
+.feature-table .glyphicon-minus { color: #ccc; }
+.period-choice td { vertical-align: middle !important; }
+.period-choice label { font-weight: normal; margin: 0; }
+.pro-forma h4 { margin-top: 0; }
+.pro-forma .reference { font-family: Menlo, Consolas, monospace; font-size: 15px; }
+
+@media print {
+  body.subscriptions .navbar, body.subscriptions .footer, body.subscriptions .breadcrumb { display: none; }
+  body.subscriptions .main-container { border: 0; }
+  body.subscriptions a[href]:after { content: ""; }
+}

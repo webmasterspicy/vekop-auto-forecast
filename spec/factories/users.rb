@@ -41,5 +41,16 @@ FactoryBot.define do
     trait :with_api_token do
       after(:create) { |user| user.generate_api_token! }
     end
+
+    trait :newsletter do
+      newsletter { true }
+    end
+
+    # Locked after too many failed sign-ins (Devise :lockable)
+    trait :locked do
+      locked_at { 5.minutes.ago }
+      failed_attempts { 10 }
+      unlock_token { Devise.token_generator.digest(User, :unlock_token, "unlock-me") }
+    end
   end
 end
