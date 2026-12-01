@@ -1,5 +1,3 @@
-# A CSV upload. It is validated first (row-level error report, length category
-# per series) and loaded into the plan only when the user confirms.
 class Upload < ApplicationRecord
   STATUSES = %w[validated loaded rejected].freeze
   MODES = %w[append replace].freeze

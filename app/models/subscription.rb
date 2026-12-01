@@ -1,19 +1,3 @@
-# An order for the full version and, once paid, the period it grants (13 C:
-# "online monthly-subscription service", "monthly, quarterly and annual
-# subscription options").
-#
-#   pending_payment --payment recorded--> active --ends_on has passed--> expired
-#          |                                 |
-#          +--- cancelled (user or admin) <--+ (admin only)
-#
-# There is no payment provider: the user pays by bank transfer against the
-# pro-forma invoice e-mailed with the order, quoting the payment reference,
-# and an administrator records the payment (PaymentRecorder). A payment
-# gateway would place orders with its own payment_method and call the same
-# PaymentRecorder from its confirmation callback.
-#
-# starts_on and ends_on are both covered days: a monthly subscription paid on
-# 2026-12-01 runs from 2026-12-01 to 2026-12-31.
 class Subscription < ApplicationRecord
   STATUSES = %w[pending_payment active expired cancelled].freeze
   STATUS_LABELS = { "pending_payment" => "Waiting for payment", "active" => "Active", "expired" => "Expired",
@@ -51,7 +35,7 @@ class Subscription < ApplicationRecord
 
   STATUSES.each { |name| define_method(:"#{name}?") { status == name } }
 
-  # A new order at today's prices.
+  # a fresh order at today's prices
   def self.order_for(user, period, today: Date.current)
     billing = BillingPeriod.find(period) or raise ArgumentError, "unknown billing period #{period.inspect}"
 
@@ -60,7 +44,6 @@ class Subscription < ApplicationRecord
                            payment_due_on: today + AppSetting.get(:payment_due_days))
   end
 
-  # "AF-<year>-<6 random digits>", quoted by the customer in the bank transfer.
   def self.generate_reference(year = Date.current.year)
     loop do
       reference = format("AF-%<year>d-%<number>06d", year: year, number: SecureRandom.random_number(1_000_000))
@@ -79,11 +62,15 @@ class Subscription < ApplicationRecord
   def paid? = paid_on.present?
   def overdue?(date = Date.current) = pending_payment? && payment_due_on.present? && payment_due_on < date
 
-  # The first day this order would cover if paid on +paid_on+: the payment
-  # date, or the day after the user's latest paid period ends (renewal).
+  # first day this order covers: the payment date, or the day after the user's
+  # latest paid period ends (so a renewal picks up where the last one left off)
   def start_date_for(paid_on)
     latest_end = user.subscriptions.active.where.not(id: id).maximum(:ends_on)
-    latest_end && latest_end >= paid_on ? latest_end + 1 : paid_on
+    if latest_end && latest_end >= paid_on
+      latest_end + 1
+    else
+      paid_on
+    end
   end
 
   def activate!(paid_on:, note: nil, recorded_by: nil)

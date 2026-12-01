@@ -1,8 +1,3 @@
-# Length categories of a monthly series (application section 8.2 C):
-#   n < 3        no automatic forecast, manual planning
-#   3 <= n < 12  exponential smoothing
-#   12 <= n <= 24 exponential smoothing and trend on the moving average
-#   n > 24       "regular" forecast (decomposition, Holt-Winters, ...)
 module SeriesLength
   LABELS = {
     too_short: "Too short (< 3) – manual planning",
@@ -13,11 +8,16 @@ module SeriesLength
 
   module_function
 
+  # < 3 is manual, < 12 short, <= 24 medium, anything longer is long
   def category(n)
-    if n < 3 then :too_short
-    elsif n < 12 then :short
-    elsif n <= 24 then :medium
-    else :long
+    if n < 3
+      :too_short
+    elsif n < 12
+      :short
+    elsif n <= 24
+      :medium
+    else
+      :long
     end
   end
 

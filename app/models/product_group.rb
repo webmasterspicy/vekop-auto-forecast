@@ -1,6 +1,3 @@
-# Product group in a plan's hierarchy. One level of nesting is supported:
-# a group may have a parent group, but a group with a parent cannot itself
-# have children. Group forecasts are the sum of their members' forecasts.
 class ProductGroup < ApplicationRecord
   include SeasonalSettings
 
@@ -18,7 +15,7 @@ class ProductGroup < ApplicationRecord
 
   def to_s = "#{code} – #{name}"
 
-  # Products of this group and of its sub-groups.
+  # this group plus its sub-groups
   def all_products
     Product.where(product_group_id: [id, *children.ids]).order(:code)
   end

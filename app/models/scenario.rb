@@ -1,6 +1,3 @@
-# A named forecast plan. Shown as "Plan" in the UI.
-# Active plans can be edited; archived plans are read-only and can be
-# reopened (viewed) and copied into a new plan.
 class Scenario < ApplicationRecord
   STATUSES = %w[active archived].freeze
 
@@ -8,7 +5,7 @@ class Scenario < ApplicationRecord
   belongs_to :copied_from, class_name: "Scenario", optional: true
   has_many :copies, class_name: "Scenario", foreign_key: :copied_from_id, inverse_of: :copied_from
 
-  # Child rows are removed by ON DELETE CASCADE foreign keys.
+  # child rows go away through the ON DELETE CASCADE foreign keys
   has_many :product_groups, -> { order(:code) }, inverse_of: :scenario
   has_many :products, -> { order(:code) }, inverse_of: :scenario
   has_many :observations, through: :products

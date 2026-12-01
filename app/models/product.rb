@@ -1,4 +1,3 @@
-# A product (time series) inside a plan.
 class Product < ApplicationRecord
   include SeasonalSettings
 
@@ -22,7 +21,7 @@ class Product < ApplicationRecord
   def first_period = observations.first&.period
   def last_period = observations.last&.period
 
-  # Own setting wins; "auto" falls back to the group's (and its parent's).
+  # own setting wins, "auto" falls back to the group (and its parent)
   def effective_seasonality
     return seasonality_setting unless seasonality_setting == "auto"
 
@@ -43,15 +42,20 @@ class Product < ApplicationRecord
     history_start || product_group&.effective_history_start
   end
 
-  # Actuals the engine uses: everything from the effective history start on.
   def forecast_observations
     start = effective_history_start
-    start ? observations.select { |o| o.period >= start } : observations.to_a
+    if start
+      observations.select { |o| o.period >= start }
+    else
+      observations.to_a
+    end
   end
 
   def computed_indices
     rows = seasonal_indices.select { |row| row.source == "computed" }.sort_by(&:month)
-    rows.size == 12 ? rows.map { |row| row.index_value.to_f } : nil
+    return nil unless rows.size == 12
+
+    rows.map { |row| row.index_value.to_f }
   end
 
   def replace_computed_indices!(values)

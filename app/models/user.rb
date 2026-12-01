@@ -1,5 +1,3 @@
-# The application's user and role directory (the "Active Directory" of the
-# grant application): accounts, roles (user/admin) and tiers (demo/full).
 class User < ApplicationRecord
   TIERS = %w[demo full].freeze
   ROLES = %w[user admin].freeze
@@ -22,9 +20,7 @@ class User < ApplicationRecord
 
   scope :admins, -> { where(role: "admin") }
   scope :with_pending_order, -> { where(id: Subscription.pending_payment.select(:user_id)) }
-  # Locked after failed sign-ins, and not yet unlocked by the time limit.
   scope :access_locked, -> { where(locked_at: unlock_in.ago..) }
-  # Confirmed, enabled accounts that opted in to the newsletter.
   scope :newsletter_subscribers, -> { where(newsletter: true, disabled: false).where.not(confirmed_at: nil) }
   scope :search, lambda { |term|
     next all if term.blank?
@@ -56,21 +52,16 @@ class User < ApplicationRecord
     update!(api_token: nil, api_token_generated_at: nil)
   end
 
-  # ---- Subscription (full version) ----------------------------------------
-  # The paid subscription covering +date+, if any. A full-tier user without
-  # one was set to full by an administrator.
   def current_subscription(date = Date.current)
     subscriptions.covering(date).order(:ends_on).last
   end
 
   def pending_subscription = subscriptions.pending_payment.newest_first.first
 
-  # Last day of the paid periods, renewals included.
   def subscribed_until = subscriptions.active.maximum(:ends_on)
 
   def display_name = name.presence || email
 
-  # Disabled accounts cannot sign in (admin "disable user").
   def active_for_authentication?
     super && !disabled?
   end
@@ -79,17 +70,15 @@ class User < ApplicationRecord
     disabled? ? :account_disabled : super
   end
 
-  # Devise e-mails go through Active Job (Sidekiq) like every other e-mail.
   def send_devise_notification(notification, *args)
     devise_mailer.send(notification, self, *args).deliver_later
   end
 
-  # Welcome e-mail once the address is confirmed.
   def after_confirmation
     UserMailer.welcome(self).deliver_later
   end
 
-  # Newsletter opt-in: remember when it was given (cleared on opt-out).
+  # newsletter opt-in: remember when it was given, clear it on opt-out
   before_save if: :will_save_change_to_newsletter? do
     self.newsletter_subscribed_at = newsletter? ? Time.current : nil
   end

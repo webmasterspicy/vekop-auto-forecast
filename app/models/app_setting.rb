@@ -1,6 +1,3 @@
-# Key/value master data edited by admins: period settings and the default
-# parameters of the forecasting module; subscription prices and the payment
-# details printed on the pro-forma invoice (section "Subscription").
 class AppSetting < ApplicationRecord
   Definition = Struct.new(:key, :type, :default, :label, :hint, :range, :section, keyword_init: true)
   SUBSCRIPTION = "Subscription and payment".freeze
@@ -72,7 +69,11 @@ class AppSetting < ApplicationRecord
   def self.get(key)
     definition = DEFINITIONS.fetch(key.to_s)
     raw = cached_values[definition.key]
-    raw.nil? ? definition.default : cast(definition, raw)
+    if raw.nil?
+      definition.default
+    else
+      cast(definition, raw)
+    end
   end
 
   def self.set(key, value)
@@ -105,7 +106,11 @@ class AppSetting < ApplicationRecord
   def value_in_range
     return if definition.nil? || definition.range.nil?
 
-    number = definition.type == :integer ? Integer(value.to_s, exception: false) : Float(value.to_s, exception: false)
+    if definition.type == :integer
+      number = Integer(value.to_s, exception: false)
+    else
+      number = Float(value.to_s, exception: false)
+    end
     if number.nil?
       errors.add(:value, "must be a number")
     elsif !definition.range.cover?(number)

@@ -1,10 +1,3 @@
-# Forecast settings shared by products and product groups ("per-product and
-# combined parameterisation", application 8.2 B):
-#   * seasonality: Auto / Seasonal / Non-seasonal, plus optional user-entered
-#     monthly indices that override the computed ones
-#   * method: Auto (most accurate) or a fixed forecast method
-#   * history start: ignore actuals before this month (e.g. after a structural change)
-# A product's "Auto" / blank values fall back to its group, a group's to its parent.
 module SeasonalSettings
   extend ActiveSupport::Concern
 
@@ -28,16 +21,22 @@ module SeasonalSettings
   end
 
   def self.method_label(setting)
-    setting.to_s == "auto" || setting.blank? ? AUTO_METHOD_LABEL : ForecastEngine.method_label(setting)
+    if setting.to_s == "auto" || setting.blank?
+      AUTO_METHOD_LABEL
+    else
+      ForecastEngine.method_label(setting)
+    end
   end
 
   def seasonality_label = LABELS.fetch(seasonality_setting)
   def method_setting_label = SeasonalSettings.method_label(method_setting)
 
-  # The user's 12 indices (January first), or nil if none were entered.
+  # the user's 12 indices (January first), or nil if they didn't enter them
   def own_user_indices
     rows = seasonal_indices.select { |row| row.source == "user" }.sort_by(&:month)
-    rows.size == 12 ? rows.map { |row| row.index_value.to_f } : nil
+    return nil unless rows.size == 12
+
+    rows.map { |row| row.index_value.to_f }
   end
 
   def replace_user_indices!(values)

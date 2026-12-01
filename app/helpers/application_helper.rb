@@ -23,12 +23,20 @@ module ApplicationHelper
   end
 
   def tier_badge(user)
-    css = user.full? ? "label-success" : "label-default"
+    if user.full?
+      css = "label-success"
+    else
+      css = "label-default"
+    end
     content_tag(:span, user.tier.upcase, class: "label #{css}")
   end
 
   def role_badge(user)
-    user.admin? ? content_tag(:span, "ADMIN", class: "label label-danger") : content_tag(:span, "user", class: "label label-default")
+    if user.admin?
+      content_tag(:span, "ADMIN", class: "label label-danger")
+    else
+      content_tag(:span, "user", class: "label label-default")
+    end
   end
 
   def scenario_status_label(scenario)
@@ -44,7 +52,6 @@ module ApplicationHelper
     content_tag(:span, run.status.capitalize, class: "label label-#{css}")
   end
 
-  # Accuracy indicator: traffic light + hold-out error.
   def accuracy_badge(result, show_metric: true)
     return content_tag(:span, "manual planning", class: "label label-warning") if result.nil? || result.manual_required?
 
@@ -65,15 +72,24 @@ module ApplicationHelper
     return "" if value.nil?
 
     value = value.to_f
-    precision ||= value.abs >= 1000 ? 0 : 2
+    if precision.nil?
+      precision = value.abs >= 1000 ? 0 : 2
+    end
     number_with_precision(value, precision: precision, delimiter: ",")
   end
 
   def fmt_percent(value)
     return "–" if value.nil?
 
-    css = value.positive? ? "text-success" : (value.negative? ? "text-danger" : "")
-    content_tag(:span, "#{value.positive? ? '+' : ''}#{number_with_precision(value, precision: 1)}%", class: css)
+    if value.positive?
+      css = "text-success"
+    elsif value.negative?
+      css = "text-danger"
+    else
+      css = ""
+    end
+    sign = value.positive? ? "+" : ""
+    content_tag(:span, "#{sign}#{number_with_precision(value, precision: 1)}%", class: css)
   end
 
   def method_source_label(result)

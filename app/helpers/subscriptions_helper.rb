@@ -1,5 +1,3 @@
-# Prices, subscription status labels and the seller / bank details of the
-# pro-forma invoice. Also used by SubscriptionMailer.
 module SubscriptionsHelper
   PAYMENT_SETTINGS = %w[seller_name seller_address seller_tax_number bank_name bank_account bank_swift
                         payment_instructions].freeze
@@ -9,7 +7,11 @@ module SubscriptionsHelper
     return "" if amount.nil?
 
     amount = amount.to_d
-    number = amount.frac.zero? ? amount.to_i : format("%.2f", amount)
+    if amount.frac.zero?
+      number = amount.to_i
+    else
+      number = format("%.2f", amount)
+    end
     "#{ActiveSupport::NumberHelper.number_to_delimited(number, delimiter: ' ')} #{currency}"
   end
 

@@ -1,5 +1,3 @@
-# One execution of the forecast engine over a plan's products. Runs are
-# executed by ForecastRunJob on Sidekiq so large uploads never block the UI.
 class ForecastRun < ApplicationRecord
   STATUSES = %w[queued running finished failed].freeze
   IN_PROGRESS = %w[queued running].freeze
@@ -25,7 +23,8 @@ class ForecastRun < ApplicationRecord
     return 100 if finished?
     return 0 if products_total.zero?
 
-    ((products_done.to_f / products_total) * 100).floor
+    ratio = products_done.to_f / products_total
+    (ratio * 100).floor
   end
 
   def duration
@@ -35,6 +34,7 @@ class ForecastRun < ApplicationRecord
   end
 
   def as_status_json
+    Rails.logger.debug([id, status, products_done, "run status"].inspect)
     {
       id: id,
       status: status,

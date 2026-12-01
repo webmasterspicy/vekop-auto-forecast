@@ -1,4 +1,3 @@
-# Unit of measure (master data), e.g. "pcs", "kg", "HUF".
 class Unit < ApplicationRecord
   has_many :products, dependent: :nullify
 

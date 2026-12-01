@@ -1,5 +1,3 @@
-# JSON for the graphical planner: actual history, engine forecast, plan values,
-# trend breaks and the trend line of every break segment.
 class PlanPresenter
   def initialize(product, result)
     @product = product
@@ -9,12 +7,18 @@ class PlanPresenter
 
   def as_json(*)
     rows = @calculator.rows
-    history = @product.observations.to_a
+    observations = @product.observations.to_a
+
+    history = []
+    observations.each do |o|
+      history << { period: o.period.strftime("%Y-%m"), value: o.value.to_f.round(4), interpolated: o.interpolated }
+    end
+
     {
       product: { id: @product.id, code: @product.code, name: @product.name },
       status: @result.status,
       method: @result.method_label,
-      history: history.map { |o| { period: o.period.strftime("%Y-%m"), value: o.value.to_f.round(4), interpolated: o.interpolated } },
+      history: history,
       forecast: rows.map do |row|
         {
           period: row.period.strftime("%Y-%m"),

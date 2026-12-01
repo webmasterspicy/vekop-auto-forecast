@@ -1,8 +1,3 @@
-# Forecast settings of a product or group (full tier):
-#   seasonality_setting  Auto / Seasonal / Non-seasonal
-#   use_indices/indices  12 user-entered monthly indices (normalised to average 1)
-#   method_setting       Auto or a fixed method (optional field)
-#   history_start        YYYY-MM; actuals before it are ignored (optional field, blank clears)
 class SeasonalitySettingsForm
   class Invalid < StandardError; end
 
@@ -45,6 +40,7 @@ class SeasonalitySettingsForm
       raise Invalid, "Enter 12 positive monthly indices (e.g. 0.85, 1.10)"
     end
 
+    # normalise so the 12 indices average to 1
     mean = values.sum / 12.0
     values.map { |v| (v / mean).round(5) }
   end

@@ -1,6 +1,3 @@
-# The engine's result for one product in one run: the chosen method and its
-# parameters, the accuracy indicator and every candidate's hold-out score
-# (the evidence for the automatic method selection).
 class ForecastResult < ApplicationRecord
   STATUSES = %w[ok manual_required].freeze
 
@@ -19,9 +16,11 @@ class ForecastResult < ApplicationRecord
 
   def length_category_label = SeriesLength.label(length_category)
 
-  # Seasonal indices to apply when recalculating trend breaks.
+  # indices used when we recalc the trend breaks
   def adjustment_indices
-    seasonal? && seasonal_indices.is_a?(Array) && seasonal_indices.size == 12 ? seasonal_indices.map(&:to_f) : nil
+    return nil unless seasonal? && seasonal_indices.is_a?(Array) && seasonal_indices.size == 12
+
+    seasonal_indices.map(&:to_f)
   end
 
   def corrected?
