@@ -29,6 +29,8 @@ module Api
                               plan_id: plan.id, issues: validation.issues.map(&:to_h))
         end
 
+        # A plan requested by name is only created once there is data to load.
+        plan.save! if plan.new_record?
         stats = SeriesIngest.new(plan, validation.valid_rows, mode: mode).call
         render status: :created, json: {
           plan_id: plan.id,
@@ -49,7 +51,7 @@ module Api
         if params[:plan_id].present?
           current_user.scenarios.find(params[:plan_id])
         elsif params[:plan_name].present?
-          current_user.scenarios.create!(name: params[:plan_name], horizon: AppSetting.get(:default_horizon))
+          current_user.scenarios.new(name: params[:plan_name], horizon: AppSetting.get(:default_horizon))
         else
           render_error(:unprocessable_content, "plan_id or plan_name is required")
         end
