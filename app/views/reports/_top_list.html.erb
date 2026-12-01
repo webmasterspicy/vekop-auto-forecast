@@ -1,0 +1,22 @@
+<%# Locals: title, lines, value (:change, :current or :accuracy), css %>
+<div class="panel panel-<%= css %>">
+  <div class="panel-heading"><h3 class="panel-title"><%= title %></h3></div>
+  <table class="table table-condensed table-compact table-numbers">
+    <% lines.each_with_index do |line, i| %>
+      <tr>
+        <td class="muted"><%= i + 1 %>.</td>
+        <td><strong><%= line.code %></strong> <%= truncate(line.name, length: 28) %></td>
+        <td class="num">
+          <% if value == :change %>
+            <%= fmt_percent(line.change_pct) %>
+          <% elsif value == :current %>
+            <%= fmt_value(line.current) %>
+          <% else %>
+            <span class="light light-<%= AccuracyIndicator.light(line.accuracy) %>"></span><%= number_with_precision(line.accuracy, precision: 1) %>%
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+    <% if lines.empty? %><tr><td class="muted">–</td></tr><% end %>
+  </table>
+</div>

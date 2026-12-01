@@ -1,0 +1,9 @@
+<%# One KPI line. Locals: line, css (opt), link (opt) %>
+<tr class="<%= local_assigns[:css] %>">
+  <td><%= local_assigns[:link] ? link_to(line.code, link) : line.code %></td>
+  <td><%= line.name %></td>
+  <td class="num"><%= fmt_value(line.current) %></td>
+  <td class="num muted"><%= fmt_value(line.previous) %></td>
+  <td class="num"><%= fmt_percent(line.change_pct) %></td>
+  <td class="num small muted"><%= line.actual_months %> / <%= line.plan_months %></td>
+</tr>

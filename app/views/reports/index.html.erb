@@ -1,0 +1,27 @@
+<% content_for :title, "Reporting" %>
+<% breadcrumb ["Dashboard", root_path], ["Reporting"] %>
+
+<div class="page-header"><h1>Reporting &amp; export <small>choose a plan</small></h1></div>
+
+<table class="table table-striped">
+  <thead><tr><th>Plan</th><th>Status</th><th class="num">Products</th><th>Last forecast</th><th></th></tr></thead>
+  <tbody>
+    <% @scenarios.each do |scenario| %>
+      <% run = scenario.latest_run %>
+      <tr>
+        <td><%= scenario.name %></td>
+        <td><%= scenario_status_label(scenario) %></td>
+        <td class="num"><%= scenario.products.size %></td>
+        <td><%= run ? l(run.finished_at, format: :short) : content_tag(:span, "not run yet", class: "muted") %></td>
+        <td class="text-right nowrap">
+          <%= link_to "Report", scenario_report_path(scenario), class: "btn btn-xs btn-primary" %>
+          <%= link_to "Excel", scenario_report_path(scenario, format: :xlsx), class: "btn btn-xs btn-default" %>
+          <%= link_to "CSV", scenario_report_path(scenario, format: :csv), class: "btn btn-xs btn-default" %>
+        </td>
+      </tr>
+    <% end %>
+    <% if @scenarios.empty? %>
+      <tr><td colspan="5" class="muted">No plans yet. <%= link_to "Create a plan", new_scenario_path %>.</td></tr>
+    <% end %>
+  </tbody>
+</table>

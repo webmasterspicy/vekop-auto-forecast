@@ -1,0 +1,75 @@
+<% content_for :title, "Report – #{@scenario.name}" %>
+<% breadcrumb ["Dashboard", root_path], ["Reporting", reporting_path], [@scenario.name] %>
+
+<div class="page-header">
+  <div class="pull-right">
+    <%= link_to scenario_report_path(@scenario, format: :xlsx, from: period_label(@report.from), to: period_label(@report.to)), class: "btn btn-default" do %><%= glyph "download-alt" %> Excel<% end %>
+    <%= link_to scenario_report_path(@scenario, format: :csv, from: period_label(@report.from), to: period_label(@report.to)), class: "btn btn-default" do %><%= glyph "download-alt" %> CSV<% end %>
+    <%= link_to "Open plan", scenario_path(@scenario), class: "btn btn-default" %>
+  </div>
+  <h1>Report <small><%= @scenario.name %></small></h1>
+</div>
+
+<% if @plan.run.nil? %>
+  <div class="alert alert-info">The forecast has not been run for this plan yet, so the report only contains actuals.</div>
+<% end %>
+
+<%= form_with url: scenario_report_path(@scenario), method: :get, class: "form-inline well well-sm" do %>
+  <strong>Interval</strong>
+  <div class="form-group">
+    <%= label_tag :from, "from", class: "sr-only" %>
+    <%= month_field_tag :from, period_label(@report.from), class: "form-control input-sm" %>
+  </div>
+  –
+  <div class="form-group">
+    <%= label_tag :to, "to", class: "sr-only" %>
+    <%= month_field_tag :to, period_label(@report.to), class: "form-control input-sm" %>
+  </div>
+  <%= submit_tag "Show", class: "btn btn-primary btn-sm", name: nil %>
+  <span class="small muted" style="margin-left: 10px">compared with <%= @report.previous_label %> &middot; values in <%= @currency %></span>
+<% end %>
+
+<% totals = @report.monthly_totals %>
+<%= line_chart_panel({ labels: totals[:periods].map { |p| period_label(p) },
+                       datasets: [{ label: "Actual", data: totals[:actual].map { |v| v&.round(2) }, color: ChartsHelper::COLORS[:actual] },
+                                  { label: "Plan", data: totals[:plan].map { |v| v&.round(2) }, color: ChartsHelper::COLORS[:plan] }] },
+                     id: "chart-report", title: "Total turnover by month", subtitle: "previous 12 months and the interval",
+                     filename: "#{@scenario.name}-report".parameterize, small: true) %>
+
+<div class="row">
+  <div class="col-md-8">
+    <div class="panel panel-primary">
+      <div class="panel-heading"><h3 class="panel-title">Expected turnover <%= @report.interval_label %></h3></div>
+      <table class="table table-condensed table-numbers">
+        <thead>
+          <tr><th>Code</th><th>Name</th><th class="num">Interval total</th><th class="num">Same interval a year earlier</th><th class="num">Change</th><th class="num" title="months from actuals / months from the plan">Act./Plan m</th></tr>
+        </thead>
+        <tbody>
+          <%= render "reports/kpi_row", line: @report.total_line, css: "info" %>
+          <% if @report.group_lines.any? %>
+            <tr><th colspan="6" class="active">By group</th></tr>
+            <% @report.group_lines.each do |line| %>
+              <%= render "reports/kpi_row", line: line %>
+            <% end %>
+            <%= render "reports/kpi_row", line: @report.ungrouped_line if @report.ungrouped_line %>
+          <% end %>
+          <tr><th colspan="6" class="active">By product</th></tr>
+          <% @report.product_lines.each do |line| %>
+            <%= render "reports/kpi_row", line: line %>
+          <% end %>
+        </tbody>
+      </table>
+      <div class="panel-footer small muted">
+        Each month uses the actual value where there is one, otherwise the plan (forecast including manual corrections).
+        The change is like-for-like: it only counts products that have data for every month of the earlier interval.
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <%= render "reports/top_list", title: "Top rising products", lines: @report.top_rising, value: :change, css: "success" %>
+    <%= render "reports/top_list", title: "Top falling products", lines: @report.top_falling, value: :change, css: "danger" %>
+    <%= render "reports/top_list", title: "Top products by volume", lines: @report.top_volume, value: :current, css: "default" %>
+    <%= render "reports/top_list", title: "Worst forecast accuracy", lines: @report.worst_accuracy, value: :accuracy, css: "warning" %>
+  </div>
+</div>
