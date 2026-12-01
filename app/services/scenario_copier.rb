@@ -31,6 +31,7 @@ class ScenarioCopier
     @source.product_groups.includes(:seasonal_indices).sort_by { |g| g.parent_id ? 1 : 0 }.each do |group|
       new_group = copy.product_groups.create!(
         code: group.code, name: group.name, seasonality_setting: group.seasonality_setting,
+        method_setting: group.method_setting, history_start: group.history_start,
         parent: group.parent_id ? map[group.parent_id] : nil
       )
       copy_user_indices(group, new_group)
@@ -44,6 +45,8 @@ class ScenarioCopier
       new_product = copy.products.create!(
         code: product.code, name: product.name, unit_id: product.unit_id,
         seasonality_setting: @with_hierarchy ? product.seasonality_setting : "auto",
+        method_setting: @with_hierarchy ? product.method_setting : "auto",
+        history_start: @with_hierarchy ? product.history_start : nil,
         product_group: group_map[product.product_group_id]
       )
       rows = product.observations.map do |o|

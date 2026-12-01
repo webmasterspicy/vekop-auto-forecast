@@ -12,6 +12,8 @@ module Api
             group_code: product.product_group&.code,
             unit: product.unit&.code,
             seasonality: product.seasonality_setting,
+            method_setting: product.method_setting,
+            history_start: period(product.history_start),
             observations: product.observations.size,
             first_period: period(product.first_period),
             last_period: period(product.last_period)

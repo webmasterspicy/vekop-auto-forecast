@@ -57,9 +57,9 @@
   </div>
 
   <div class="col-md-4">
-    <%= render "shared/seasonality_form", owner: @group, url: seasonality_scenario_product_group_path(@scenario, @group),
+    <%= render "shared/forecast_settings_form", owner: @group, url: seasonality_scenario_product_group_path(@scenario, @group),
                editable: policy(@scenario).adjust_seasonality? %>
-    <p class="small muted">The group's setting applies to every product whose own setting is "Auto". User indices
-      entered here are used for products without their own indices.</p>
+    <p class="small muted">The group's settings apply to every product (and sub-group) whose own setting is "Auto" or
+      empty. User indices entered here are used for products without their own indices.</p>
   </div>
 </div>

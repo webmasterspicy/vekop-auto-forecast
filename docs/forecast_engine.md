@@ -28,7 +28,8 @@ result = ForecastEngine.forecast(
   start_month: 1,         # calendar month (1..12) of values[0]
   horizon: 12,            # 1..24 months
   seasonality: :auto,     # :auto | :seasonal | :non_seasonal (Strings are accepted too)
-  seasonal_indices: nil   # optional Array of 12 positive numbers, index 0 = January
+  seasonal_indices: nil,  # optional Array of 12 positive numbers, index 0 = January
+  method: nil             # optional: a method key to fix the method (see section 6.1); nil or "auto" = automatic
 )
 ```
 
@@ -42,6 +43,7 @@ result = ForecastEngine.forecast(
 | `method` | key of the selected method: `"ses"`, `"holt"`, `"ma_trend"`, `"ma_trend_seasonal"`, `"decomposition"`, `"holt_winters"`; nil when manual |
 | `method_label` | human-readable name of the selected method |
 | `params` | parameters of the selected method fitted on the full series (String keys) |
+| `method_source`, `method_note` | `:auto` (automatic selection), `:user` (the fixed method was used) or `:fallback` (a fixed method could not be used for this series), with an explanation for `:user` and `:fallback`; nil when manual |
 | `accuracy`, `accuracy_metric` | hold-out error of the selected method in percent, and `"MAPE"` or `"sMAPE"` |
 | `traffic_light` | `:green`, `:amber`, `:red`; nil when manual |
 | `seasonal` | final seasonality decision (true/false) |
@@ -218,6 +220,16 @@ forecast(h) = (level_{n-1} + h * trend_{n-1}) * s_{n-1+h-12k},  k = floor((h - 1
    ```
 5. Select the eligible candidate with the lowest score. On equal scores the earlier method in the order SES, Holt, MA-trend, MA-trend x indices, decomposition, Holt-Winters wins (the simpler one).
 6. Refit the winner on the full series (parameters re-optimised, indices from the full series or the user) and forecast the horizon. If that refit cannot produce a finite forecast, the next-best candidate is used and the failure is recorded in the candidate's note. None of the test series triggered this fallback.
+
+### 6.1 Fixed method (user setting)
+
+Full-tier users can fix the method of a product or product group in its forecast settings ("set the basic parameters that influence the forecast", application 8.2 B). The engine receives it as `method:` and:
+
+* still back-tests every candidate of the length category, so the fixed method's hold-out error can be compared with the others;
+* selects the fixed method if it is a candidate for this series and could be back-tested (`method_source = :user`), even when another method scored better; the accuracy indicator shows the fixed method's own hold-out error;
+* otherwise falls back to the automatic selection above (`method_source = :fallback`) and explains why in `method_note`, e.g. Holt-Winters requested for a non-seasonal or too short series.
+
+A second parameter, *use history from*, is applied by the application before calling the engine: actuals before that month are left out of `values`.
 
 Every candidate is returned in `result.candidates` as a Hash with String keys:
 

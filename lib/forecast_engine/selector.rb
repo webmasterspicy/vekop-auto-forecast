@@ -19,12 +19,13 @@ module ForecastEngine
     HOLT_MIN_LENGTH_SHORT = 6
     SEASONAL_METHODS = [Methods::SeasonalMaTrend::KEY, Methods::Decomposition::KEY].freeze
 
-    def initialize(values, start_month:, horizon:, seasonality:, seasonal_indices:)
+    def initialize(values, start_month:, horizon:, seasonality:, seasonal_indices:, method: nil)
       @values = Validation.values!(values)
       @start_month = Validation.start_month!(start_month)
       @horizon = Validation.horizon!(horizon)
       @setting = Validation.seasonality!(seasonality)
       @user_indices = Validation.seasonal_indices!(seasonal_indices)
+      @forced = Validation.method!(method, METHODS.keys)
       @n = @values.size
       @category = ForecastEngine.length_category(@n)
     end
@@ -38,14 +39,22 @@ module ForecastEngine
       train = @values[0, @n - @holdout]
       test = @values[@n - @holdout, @holdout]
       candidates = candidate_keys.map { |key| evaluate(key, train, test) }
+      @method_source, @method_note = forced_method_status(candidates)
       winner, model, forecast = select_and_refit(candidates)
       winner["selected"] = true
+      if @method_source == :user && winner["method"] != @forced
+        @method_source = :fallback
+        @method_note = "#{METHODS.fetch(@forced)::LABEL} could not produce a forecast on the full series; " \
+                       "the most accurate eligible method was used instead."
+      end
 
       build_result(
         status: :ok,
         method: winner["method"],
         method_label: winner["label"],
         params: model.params,
+        method_source: @method_source,
+        method_note: @method_note,
         accuracy: winner["score"],
         accuracy_metric: @metric,
         traffic_light: Accuracy.traffic_light(winner["score"]),
@@ -165,12 +174,38 @@ module ForecastEngine
         "#{Seasonality::MIN_INDEX_LENGTH} observations with a positive moving average for automatic estimation."
     end
 
-    # Lowest hold-out score wins; ties go to the earlier (simpler) method.
-    # The winner is refitted on the full series. Should that refit fail to
-    # give a finite forecast (not seen in practice), the next-best candidate
-    # is used and the failed one is marked in its note.
+    # :auto without a forced method; :user when the forced method is eligible;
+    # :fallback (with the reason) when the length rules or the back-test rule
+    # it out for this series.
+    def forced_method_status(candidates)
+      return [:auto, nil] unless @forced
+
+      label = METHODS.fetch(@forced)::LABEL
+      entry = candidates.find { |c| c["method"] == @forced }
+      if entry.nil?
+        seasonal_only = SEASONAL_METHODS.include?(@forced) || @forced == Methods::HoltWinters::KEY
+        reason = if seasonal_only && !@seasonal then "it is used only for seasonal series"
+                 else "the rules for a #{@n}-month series do not include it"
+                 end
+        [:fallback, "#{label} was requested, but #{reason}; the most accurate eligible method was used instead."]
+      elsif !entry["eligible"]
+        [:fallback, "#{label} was requested, but it cannot be used for this series (#{entry['note']}) " \
+                    "The most accurate eligible method was used instead."]
+      else
+        [:user, "#{label} was set by the user. Its hold-out error is shown next to the other candidates for comparison."]
+      end
+    end
+
+    # Lowest hold-out score wins; ties go to the earlier (simpler) method. A
+    # method forced by the user (and eligible) goes first. The winner is
+    # refitted on the full series. Should that refit fail to give a finite
+    # forecast (not seen in practice), the next-best candidate is used and the
+    # failed one is marked in its note.
     def select_and_refit(candidates)
       ranked = candidates.each_with_index.select { |c, _| c["eligible"] }.sort_by { |c, i| [c["score"], i] }
+      if @method_source == :user
+        ranked = ranked.partition { |c, _| c["method"] == @forced }.flatten(1)
+      end
       ranked.each do |winner, _|
         model = fit(winner["method"], @values)
         forecast = model.forecast(@horizon)
@@ -205,8 +240,9 @@ module ForecastEngine
     # -- result --------------------------------------------------------------
 
     def manual_result
-      build_result(status: :manual_required, method: nil, method_label: nil, params: {}, accuracy: nil,
-                   accuracy_metric: nil, traffic_light: nil, holdout: nil, candidates: [], forecast: [])
+      build_result(status: :manual_required, method: nil, method_label: nil, params: {}, method_source: nil,
+                   method_note: nil, accuracy: nil, accuracy_metric: nil, traffic_light: nil, holdout: nil,
+                   candidates: [], forecast: [])
     end
 
     def build_result(**attributes)

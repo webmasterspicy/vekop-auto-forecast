@@ -44,6 +44,14 @@ module ForecastEngine
       symbol
     end
 
+    # nil / "auto" (automatic selection) or one of the method keys.
+    def method!(method, keys)
+      return nil if method.nil? || method.to_s.empty? || method.to_s == "auto"
+      return method.to_s if keys.include?(method.to_s)
+
+      raise ArgumentError, "method must be nil, \"auto\" or one of #{keys.join(', ')} (got #{method.inspect})"
+    end
+
     # nil, or 12 positive finite numbers with index 0 = January.
     def seasonal_indices!(indices)
       return nil if indices.nil?

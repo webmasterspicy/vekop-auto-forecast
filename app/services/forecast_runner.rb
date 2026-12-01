@@ -48,18 +48,22 @@ class ForecastRunner
   end
 
   def forecast_product(product, previous_result)
-    observations = product.observations.to_a
-    values = observations.map { |o| o.value.to_f }
     automatic = @user.demo?
+    all_observations = product.observations.to_a
+    history_start = automatic ? nil : product.effective_history_start
+    observations = history_start ? all_observations.select { |o| o.period >= history_start } : all_observations
+    values = observations.map { |o| o.value.to_f }
     user_indices = automatic ? nil : product.effective_user_indices
     seasonality = automatic ? :auto : product.effective_seasonality.to_sym
+    method = automatic ? nil : product.effective_method
 
     engine = ForecastEngine.forecast(
       values,
       start_month: observations.first&.period&.month || 1,
       horizon: @run.horizon,
       seasonality: seasonality,
-      seasonal_indices: user_indices
+      seasonal_indices: user_indices,
+      method: method
     )
 
     result = @run.forecast_results.create!(
@@ -68,6 +72,9 @@ class ForecastRunner
       method: engine.method,
       method_label: engine.method_label,
       params: engine.params || {},
+      method_source: engine.method_source&.to_s,
+      method_note: engine.method_note,
+      history_start: history_start,
       accuracy: engine.accuracy,
       accuracy_metric: engine.accuracy_metric,
       length_category: engine.length_category.to_s,
@@ -80,7 +87,7 @@ class ForecastRunner
       candidate_scores: engine.candidates || []
     )
 
-    write_values(result, first_forecast_period(observations), engine.forecast, previous_result, automatic)
+    write_values(result, first_forecast_period(all_observations), engine.forecast, previous_result, automatic)
 
     if engine.seasonal && engine.seasonal_indices && user_indices.nil?
       product.replace_computed_indices!(engine.seasonal_indices)

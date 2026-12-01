@@ -33,6 +33,16 @@ class ProductGroup < ApplicationRecord
     own_user_indices || parent&.effective_user_indices
   end
 
+  def effective_method
+    return method_setting unless method_setting == "auto"
+
+    parent&.effective_method || "auto"
+  end
+
+  def effective_history_start
+    history_start || parent&.effective_history_start
+  end
+
   private
 
   def parent_is_valid

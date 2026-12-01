@@ -73,8 +73,10 @@ RSpec.describe "API v1 plans, products and groups" do
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to eq([
         { "code" => "M-1", "name" => "Milk", "group_code" => "DAIRY", "unit" => nil, "seasonality" => "auto",
+          "method_setting" => "auto", "history_start" => nil,
           "observations" => 36, "first_period" => "2022-01", "last_period" => "2024-12" },
         { "code" => "S-1", "name" => "Protein bar", "group_code" => nil, "unit" => nil, "seasonality" => "auto",
+          "method_setting" => "auto", "history_start" => nil,
           "observations" => 2, "first_period" => "2024-11", "last_period" => "2024-12" }
       ])
     end

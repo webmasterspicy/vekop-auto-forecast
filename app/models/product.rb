@@ -33,6 +33,22 @@ class Product < ApplicationRecord
     own_user_indices || product_group&.effective_user_indices
   end
 
+  def effective_method
+    return method_setting unless method_setting == "auto"
+
+    product_group&.effective_method || "auto"
+  end
+
+  def effective_history_start
+    history_start || product_group&.effective_history_start
+  end
+
+  # Actuals the engine uses: everything from the effective history start on.
+  def forecast_observations
+    start = effective_history_start
+    start ? observations.select { |o| o.period >= start } : observations.to_a
+  end
+
   def computed_indices
     rows = seasonal_indices.select { |row| row.source == "computed" }.sort_by(&:month)
     rows.size == 12 ? rows.map { |row| row.index_value.to_f } : nil

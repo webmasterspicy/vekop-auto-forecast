@@ -6,7 +6,7 @@ module ForecastEngine
   class Result
     ATTRIBUTES = %i[
       status length_category n horizon
-      method method_label params
+      method method_label params method_source method_note
       accuracy accuracy_metric traffic_light
       seasonal seasonality_source seasonality_test seasonal_indices seasonal_indices_source
       holdout candidates forecast

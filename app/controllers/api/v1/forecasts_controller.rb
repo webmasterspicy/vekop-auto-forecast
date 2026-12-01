@@ -44,6 +44,8 @@ module Api
               status: result.status,
               method: result.method,
               method_label: result.method_label,
+              method_source: result.method_source,
+              method_note: result.method_note,
               params: result.params,
               accuracy: result.accuracy&.to_f,
               accuracy_metric: result.accuracy_metric,
