@@ -1,10 +1,3 @@
-# Format and suitability validation of time-series rows, shared by the CSV
-# upload and the API (POST /api/v1/series).
-#
-# Input rows are hashes with product_code, product_name, period (YYYY-MM),
-# value and optional group_code, plus the source row number for the report.
-# Errors exclude a row; warnings are informational. Fatal problems (e.g. the
-# demo tier's one-series limit) reject the whole upload.
 class SeriesValidator
   PERIOD_FORMAT = /\A(\d{4})-(\d{1,2})\z/
 
@@ -115,7 +108,7 @@ class SeriesValidator
     Issue.new(row: row, column: column, severity: severity, message: message)
   end
 
-  # Per-series suitability: length category, gaps and negative values.
+  # per-series suitability: length category, gaps and negative values
   def summarize(valid, issues)
     existing = @mode == "append" ? existing_periods : {}
 

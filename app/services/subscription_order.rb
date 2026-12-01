@@ -1,8 +1,3 @@
-# Places an order for the full version (13 C): a Subscription waiting for
-# payment, with a unique payment reference and today's price for the chosen
-# period. The user receives the pro-forma invoice by e-mail and the
-# administrators are notified. Ordering while a subscription is active is a
-# renewal: once paid, the new period starts the day after the current one ends.
 class SubscriptionOrder
   class Error < StandardError; end
 

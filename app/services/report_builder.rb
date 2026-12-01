@@ -1,18 +1,8 @@
-# Reporting module:
-#   KPI – expected aggregate turnover over a user-selected interval, by product,
-#         by group and in total, compared with the same interval a year earlier
-#   Top lists – rising / falling products by forecast change, top products by
-#         volume, worst forecast accuracy
-#
-# Each month in the interval uses the actual value where there is one and the
-# plan value (forecast incl. manual corrections) otherwise.
 class ReportBuilder
   TOP_N = 10
 
-  # current / previous are the full sums shown in the table. The change is
-  # like-for-like: it only uses products whose previous-year interval is fully
-  # covered (comparable_current / comparable_previous), so a product launched
-  # a few months ago does not show up as +600%.
+  # change_pct is like-for-like: only products whose previous-year interval is
+  # fully covered count, so a product launched a few months ago isn't +600%
   Line = Struct.new(:key, :code, :name, :group, :current, :previous, :actual_months, :plan_months, :result,
                     :comparable_current, :comparable_previous, keyword_init: true) do
     def change_pct
@@ -77,7 +67,7 @@ class ReportBuilder
   def top_volume = product_lines.select(&:current).sort_by { |l| -l.current }.first(TOP_N)
   def worst_accuracy = product_lines.select(&:accuracy).sort_by { |l| -l.accuracy }.first(TOP_N)
 
-  # Monthly totals for the chart: the 12 months before the interval plus the interval.
+  # monthly totals for the chart: the 12 months before the interval, plus it
   def monthly_totals
     range = month_range(from << 12, to)
     totals = plan.aggregate(plan.products)

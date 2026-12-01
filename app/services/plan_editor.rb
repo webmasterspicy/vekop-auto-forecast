@@ -1,12 +1,3 @@
-# Applies manual corrections to a product's plan (full tier):
-#
-#   set_value    – overwrite one period (blank value clears the override)
-#   set_values   – several periods at once (from the table)
-#   toggle_break – mark / unmark a trend break at a period
-#   set_trend    – the user dragged the trend line of a break segment: the
-#                  segment's values are derived from the line (its two end
-#                  points become the segment's anchors)
-#   reset        – remove every override and break
 class PlanEditor
   class Error < StandardError; end
 
@@ -56,9 +47,8 @@ class PlanEditor
     value.update!(is_break: !value.is_break)
   end
 
-  # The segment starts at `period`. Dragging the trend line of the plan before
-  # any break ("set the trend lines manually") arrives here without a break;
-  # one is created at that month so the line takes over from there.
+  # the segment starts at `period`; when the trend before any break is dragged
+  # we get here with no break, so create one here and let the line take over
   def set_trend(period, start_raw, end_raw)
     start = find(period)
     start.update!(is_break: true) unless start.is_break

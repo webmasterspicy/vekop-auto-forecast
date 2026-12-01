@@ -1,6 +1,3 @@
-# Plain-language explanation of one product's forecast, so the result is
-# "accurate and easy to interpret" (application section 12) for users without
-# statistical training.
 class ForecastNarrative
   QUALITY = { green: "a good result", amber: "a fair result", red: "a poor result – treat the forecast with care" }.freeze
 

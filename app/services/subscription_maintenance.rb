@@ -1,14 +1,3 @@
-# The daily subscription run (SubscriptionMaintenanceJob through sidekiq-cron,
-# or `bin/rails subscriptions:maintain` from Heroku Scheduler):
-#
-# 1. Renewal reminder: e-mails the user 7 days before a paid subscription
-#    ends (once per subscription; not when a later paid period continues it).
-# 2. Expiry: a paid subscription whose last day has passed becomes expired,
-#    and its user goes back to the demo tier unless another paid subscription
-#    covers today. The user is e-mailed.
-#
-# Only users whose subscription expires are touched: an account set to full
-# by an administrator without a subscription stays full.
 class SubscriptionMaintenance
   REMINDER_DAYS = 7
 
@@ -58,7 +47,7 @@ class SubscriptionMaintenance
     [expired, downgraded]
   end
 
-  # A later paid period follows this one (the user has renewed).
+  # a later paid period follows this one, i.e. the user already renewed
   def continued?(subscription)
     subscription.user.subscriptions.active.where("ends_on > ?", subscription.ends_on).exists?
   end

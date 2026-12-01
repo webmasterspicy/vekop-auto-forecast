@@ -1,5 +1,3 @@
-# Automatic e-mails to users (registration and confirmation e-mails are sent
-# by Devise; subscription e-mails by SubscriptionMailer).
 class UserMailer < ApplicationMailer
   def welcome(user)
     @user = user
@@ -8,12 +6,14 @@ class UserMailer < ApplicationMailer
 
   def tier_changed(user)
     @user = user
-    subject = user.full? ? "Your full version is active" : "Your account has been changed to the demo version"
+    if user.full?
+      subject = "Your full version is active"
+    else
+      subject = "Your account has been changed to the demo version"
+    end
     mail to: user.email, subject: subject
   end
 
-  # "Password sending": an administrator has created the account; the link
-  # lets the user set a password (a Devise reset-password token).
   def account_created(user, token)
     @user = user
     @token = token

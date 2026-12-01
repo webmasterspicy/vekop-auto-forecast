@@ -1,10 +1,3 @@
-# Executes a forecast run: feeds every product's monthly series to the
-# forecast engine and stores the chosen method, the candidates' scores, the
-# accuracy indicator and the forecast values.
-#
-# Demo users get a fully automatic forecast (seasonality "auto", no user
-# indices). Full users' seasonal settings and indices are passed on, and their
-# manual corrections from the previous run are carried over by period.
 class ForecastRunner
   def initialize(run)
     @run = run
@@ -15,11 +8,14 @@ class ForecastRunner
   def call
     products = load_products
     previous = previous_results
+
     @run.update!(status: "running", started_at: Time.current, products_total: products.size, products_done: 0)
 
-    products.each_with_index do |product, index|
+    done = 0
+    products.each do |product|
       forecast_product(product, previous[product.id])
-      @run.update_columns(products_done: index + 1, updated_at: Time.current)
+      done = done + 1
+      @run.update_columns(products_done: done, updated_at: Time.current)
     end
 
     @run.update!(status: "finished", finished_at: Time.current)
@@ -40,18 +36,30 @@ class ForecastRunner
   end
 
   def previous_results
-    previous_run = @scenario.forecast_runs.unscope(:order).where(status: "finished").where.not(id: @run.id)
-                            .order(finished_at: :desc).first
-    return {} unless previous_run
+    prev = @scenario.forecast_runs.unscope(:order).where(status: "finished").where.not(id: @run.id)
+                    .order(finished_at: :desc).first
+    return {} if prev.nil?
 
-    previous_run.forecast_results.includes(:forecast_values).index_by(&:product_id)
+    prev.forecast_results.includes(:forecast_values).index_by(&:product_id)
   end
 
   def forecast_product(product, previous_result)
+    # demo users don't get to set anything, the whole thing is automatic for them
     automatic = @user.demo?
-    all_observations = product.observations.to_a
-    history_start = automatic ? nil : product.effective_history_start
-    observations = history_start ? all_observations.select { |o| o.period >= history_start } : all_observations
+    all_obs = product.observations.to_a
+
+    if automatic
+      history_start = nil
+    else
+      history_start = product.effective_history_start
+    end
+
+    if history_start
+      observations = all_obs.select { |o| o.period >= history_start }
+    else
+      observations = all_obs
+    end
+
     values = observations.map { |o| o.value.to_f }
     user_indices = automatic ? nil : product.effective_user_indices
     seasonality = automatic ? :auto : product.effective_seasonality.to_sym
@@ -87,8 +95,9 @@ class ForecastRunner
       candidate_scores: engine.candidates || []
     )
 
-    write_values(result, first_forecast_period(all_observations), engine.forecast, previous_result, automatic)
+    write_values(result, first_forecast_period(all_obs), engine.forecast, previous_result, automatic)
 
+    # if the engine worked out the seasonality on its own, keep it on the product
     if engine.seasonal && engine.seasonal_indices && user_indices.nil?
       product.replace_computed_indices!(engine.seasonal_indices)
     end
@@ -100,11 +109,17 @@ class ForecastRunner
   end
 
   def write_values(result, first_period, forecast, previous_result, automatic)
-    carried = automatic || previous_result.nil? ? {} : previous_result.forecast_values.index_by(&:period)
-    rows = Array.new(@run.horizon) do |k|
+    if automatic || previous_result.nil?
+      carried = {}
+    else
+      carried = previous_result.forecast_values.index_by(&:period)
+    end
+
+    rows = []
+    (0...@run.horizon).each do |k|
       period = first_period >> k
       old = carried[period]
-      {
+      rows << {
         forecast_result_id: result.id,
         period: period,
         engine_value: forecast[k]&.round(4),

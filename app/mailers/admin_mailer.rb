@@ -1,8 +1,6 @@
 class AdminMailer < ApplicationMailer
   helper SubscriptionsHelper
 
-  # A user has ordered the full version; the payment is to be recorded when
-  # the bank transfer arrives.
   def subscription_ordered(admin, subscription)
     @admin = admin
     @subscription = subscription

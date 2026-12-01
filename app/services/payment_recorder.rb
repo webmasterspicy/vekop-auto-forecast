@@ -1,11 +1,3 @@
-# Records the payment of an order and activates the subscription: an
-# administrator does this when the bank transfer arrives (Admin →
-# Subscriptions → Record payment). A payment gateway would call it from its
-# payment confirmation instead.
-#
-# The period starts on the payment date, or the day after the user's current
-# paid period ends (renewal). The user's tier becomes full and the user is
-# e-mailed.
 class PaymentRecorder
   class Error < StandardError; end
 

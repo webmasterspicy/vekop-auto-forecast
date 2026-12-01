@@ -1,4 +1,3 @@
-# "Forecast ready" notification sent when a forecast run finishes or fails.
 class ForecastMailer < ApplicationMailer
   def run_finished(run)
     @run = run
@@ -7,7 +6,11 @@ class ForecastMailer < ApplicationMailer
     return if @user.nil?
 
     @results = run.forecast_results.includes(:product).to_a
-    subject = run.finished? ? "Your forecast for \"#{@scenario.name}\" is ready" : "Your forecast for \"#{@scenario.name}\" failed"
+    if run.finished?
+      subject = "Your forecast for \"#{@scenario.name}\" is ready"
+    else
+      subject = "Your forecast for \"#{@scenario.name}\" failed"
+    end
     mail to: @user.email, subject: subject
   end
 end

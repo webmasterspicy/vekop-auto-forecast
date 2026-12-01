@@ -1,10 +1,3 @@
-# Loads validated time-series rows into a plan (used by CSV uploads and the API).
-#
-#   append  – new products and months are added, existing months are overwritten
-#   replace – the plan's existing data is replaced by the rows
-#
-# Missing months inside a series are filled by linear interpolation and
-# flagged, so the forecast engine always gets a continuous monthly series.
 class SeriesIngest
   Stats = Struct.new(:products_created, :products_updated, :observations, :interpolated, :groups_created,
                      keyword_init: true)
@@ -31,7 +24,11 @@ class SeriesIngest
 
       by_code.each do |code, rows|
         product = @scenario.products.find_or_initialize_by(code: code)
-        product.new_record? ? stats.products_created += 1 : stats.products_updated += 1
+        if product.new_record?
+          stats.products_created += 1
+        else
+          stats.products_updated += 1
+        end
         product.name = rows.first[:product_name]
         group_code = rows.first[:group_code]
         product.product_group = groups[group_code] if group_code.present?
@@ -51,8 +48,7 @@ class SeriesIngest
     stats
   end
 
-  # Re-creates the interpolated months of a product after its actuals were
-  # edited by hand. Returns the number of months filled.
+  # redo a product's interpolated months after its actuals were hand-edited
   def self.refill_gaps(product)
     new(product.scenario, []).send(:fill_gaps, product)
   end

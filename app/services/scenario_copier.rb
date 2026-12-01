@@ -1,6 +1,3 @@
-# Starts a new plan from an existing one, optionally keeping its base data
-# (products and monthly actuals) and/or its hierarchy (product groups,
-# assignments and seasonal settings). The source plan can be archived.
 class ScenarioCopier
   def initialize(source, name:, with_data: true, with_hierarchy: true, archive_source: false, horizon: nil)
     @source = source
@@ -49,8 +46,9 @@ class ScenarioCopier
         history_start: @with_hierarchy ? product.history_start : nil,
         product_group: group_map[product.product_group_id]
       )
-      rows = product.observations.map do |o|
-        { product_id: new_product.id, period: o.period, value: o.value, interpolated: o.interpolated }
+      rows = []
+      product.observations.each do |o|
+        rows << { product_id: new_product.id, period: o.period, value: o.value, interpolated: o.interpolated }
       end
       Observation.insert_all(rows, record_timestamps: false) if rows.any?
       copy_user_indices(product, new_product) if @with_hierarchy

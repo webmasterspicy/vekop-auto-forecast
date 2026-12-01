@@ -1,6 +1,3 @@
-# Read model over a plan's latest forecast run: actuals and plan values per
-# product and period, and bottom-up aggregation for product groups and the
-# whole plan (group forecast = sum of its members' forecasts).
 class ScenarioPlan
   attr_reader :scenario, :run
 
@@ -48,7 +45,7 @@ class ScenarioPlan
     calculator(product)&.rows&.to_h { |row| [row.period, row.engine_value] } || {}
   end
 
-  # Actual if there is one, otherwise the plan value.
+  # actual if we have one, otherwise the plan value
   def value_at(product, period)
     actuals_for(product)[period] || plan_for(product)[period]
   end
@@ -64,7 +61,7 @@ class ScenarioPlan
     products.flat_map { |p| plan_for(p).keys }.uniq.sort
   end
 
-  # Sums over a set of products: { periods:, actual: {period => sum}, plan: {...}, engine: {...} }
+  # sums over a set of products: { periods:, actual: {period => sum}, plan: {...}, engine: {...} }
   def aggregate(product_list)
     actual = {}
     plan = {}

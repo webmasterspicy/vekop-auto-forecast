@@ -1,8 +1,3 @@
-# Turns one product's forecast result (engine values + the user's overrides and
-# trend breaks) into the plan the user sees, using ForecastEngine::Adjustment.
-#
-# Plan value = the engine forecast, except where the user overrode a value or
-# where a trend break re-fits the line through the user's anchor points.
 class PlanCalculator
   Row = Struct.new(:index, :period, :engine_value, :user_value, :is_break, :plan_value, :trend_value,
                    :segment, keyword_init: true)
@@ -29,25 +24,25 @@ class PlanCalculator
 
   def segments = adjustment[:segments]
 
-  # Trend line of the plan before the first trend break (the whole horizon
-  # when there is none): a least-squares line through the deseasonalised plan
-  # values. The planner draws it so the user can set the trend directly;
-  # dragging it creates a break at the first forecast month.
+  # least-squares line through the plan up to the first break (or the whole
+  # horizon when there is none). the planner draws it so the user can set the
+  # trend by hand; dragging it makes a break at the first forecast month.
   def lead_trend
     return @lead_trend if defined?(@lead_trend)
 
     first_break = values.index(&:is_break)
+    Rails.logger.debug([first_break, "lead trend"].inspect)
     last = (first_break || values.size) - 1
     points = (0..last).filter_map do |i|
       plan = rows[i].plan_value
       plan && [i, plan / seasonal_index_for(values[i].period)]
     end
-    @lead_trend = if points.size < 2 || first_break&.zero?
-                    nil
-                  else
-                    slope, intercept = least_squares(points)
-                    { "from" => 0, "to" => last, "intercept" => intercept, "slope" => slope }
-                  end
+    if points.size < 2 || first_break&.zero?
+      @lead_trend = nil
+    else
+      slope, intercept = least_squares(points)
+      @lead_trend = { "from" => 0, "to" => last, "intercept" => intercept, "slope" => slope }
+    end
   end
 
   def plan_by_period = rows.to_h { |row| [row.period, row.plan_value] }

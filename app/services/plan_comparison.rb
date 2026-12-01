@@ -1,15 +1,4 @@
-# Reporting module: plan comparison. Two plans (scenarios) of the same user
-# side by side over one month interval: in total, by product group (matched
-# by group code) and by product (matched by product code), with the
-# difference B − A. Products and groups that exist in only one plan are
-# listed too and count as zero in the other plan.
-#
-# The interval sums come from ReportBuilder and the monthly totals from
-# ScenarioPlan#value_at, so each month uses the actual value where there is
-# one and the plan value (forecast incl. manual corrections) otherwise.
 class PlanComparison
-  # a / b: the ReportBuilder::Line of plan A / B, or nil when that plan has
-  # no product or group with this code.
   Line = Struct.new(:key, :code, :a, :b, keyword_init: true) do
     def name = a&.name || b&.name
     # plan B's name when it differs from plan A's
@@ -23,18 +12,20 @@ class PlanComparison
     def only_in
       return nil if in_a? == in_b?
 
-      in_a? ? :a : :b
+      if in_a?
+        :a
+      else
+        :b
+      end
     end
 
-    # B − A. A plan without the product (or without values in the interval)
-    # counts as zero.
+    # B − A, a plan without the product counts as zero
     def difference
       return nil if value_a.nil? && value_b.nil?
 
       value_b.to_f - value_a.to_f
     end
 
-    # Relative to plan A; only when both plans have a value and A's is not zero.
     def difference_pct
       return nil if value_a.nil? || value_b.nil? || value_a.zero?
 
@@ -46,10 +37,8 @@ class PlanComparison
 
   attr_reader :plan_a, :plan_b, :from, :to, :interval_basis
 
-  # Default interval: the months both plans forecast. Without a common month
-  # it falls back to plan A's forecast months, then plan B's, and for plans
-  # without any forecast to the months after plan A's last actual
-  # (ReportBuilder.default_interval). Returns [from, to, basis].
+  # the months both plans forecast, falling back to one plan's months, then to
+  # the months after plan A's last actual. returns [from, to, basis]
   def self.default_interval(plan_a, plan_b)
     periods_a = plan_a.forecast_periods
     periods_b = plan_b.forecast_periods
@@ -64,7 +53,6 @@ class PlanComparison
     [*ReportBuilder.default_interval(plan_a), :no_forecast]
   end
 
-  # plan_a, plan_b: ScenarioPlan
   def initialize(plan_a, plan_b, from: nil, to: nil)
     @plan_a = plan_a
     @plan_b = plan_b
@@ -99,8 +87,7 @@ class PlanComparison
   def only_in_a = product_lines.select { |line| line.only_in == :a }
   def only_in_b = product_lines.select { |line| line.only_in == :b }
 
-  # Monthly totals of both plans over the interval, for the chart and the
-  # exports: { periods: [Date], a: [Float|nil], b: [Float|nil] }.
+  # monthly totals of both plans over the interval, for the chart and exports
   def monthly_totals
     @monthly_totals ||= { periods: months, a: months.map { |m| month_total(plan_a, m) },
                           b: months.map { |m| month_total(plan_b, m) } }
@@ -112,8 +99,7 @@ class PlanComparison
     report.group_lines + [report.ungrouped_line].compact
   end
 
-  # Pairs the lines of both plans by code. Codes are sorted, with the
-  # "not in a group" line last.
+  # pair the lines of both plans by code; the "not in a group" line sorts last
   def match(level, lines_a, lines_b)
     by_a = lines_a.index_by(&:code)
     by_b = lines_b.index_by(&:code)

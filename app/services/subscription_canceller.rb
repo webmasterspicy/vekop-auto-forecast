@@ -1,7 +1,3 @@
-# Cancels a subscription. Users can cancel their own orders while they wait
-# for payment; administrators can also cancel a paid subscription, after
-# which the user goes back to the demo tier unless another paid subscription
-# covers today. When an administrator cancels, the user is e-mailed.
 class SubscriptionCanceller
   class Error < StandardError; end
 

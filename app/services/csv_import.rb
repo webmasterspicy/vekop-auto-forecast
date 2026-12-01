@@ -1,10 +1,5 @@
 require "csv"
 
-# Parses an uploaded CSV file and validates it with SeriesValidator.
-#
-# Expected columns: product_code, product_name, period (YYYY-MM), value and
-# optionally group_code. UTF-8, comma or semicolon separated (Hungarian Excel
-# exports use ";" and a decimal comma).
 class CsvImport
   REQUIRED_COLUMNS = %w[product_code product_name period value].freeze
   OPTIONAL_COLUMNS = %w[group_code].freeze
@@ -77,7 +72,11 @@ class CsvImport
 
   def detect_separator(text)
     header = text.lines.first.to_s
-    header.count(";") > header.count(",") ? ";" : ","
+    if header.count(";") > header.count(",")
+      ";"
+    else
+      ","
+    end
   end
 
   def fatal(message, separator = nil)

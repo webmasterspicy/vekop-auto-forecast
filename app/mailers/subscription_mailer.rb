@@ -1,6 +1,3 @@
-# E-mails about orders and subscriptions of the full version: the pro-forma
-# invoice when an order is placed, payment confirmation, the renewal reminder,
-# expiry and cancellation by an administrator.
 class SubscriptionMailer < ApplicationMailer
   helper SubscriptionsHelper
 

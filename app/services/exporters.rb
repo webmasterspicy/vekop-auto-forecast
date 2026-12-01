@@ -1,14 +1,16 @@
 require "csv"
 
-# CSV and Excel exports of the Reporting & export module.
 module Exporters
   module_function
 
   def number(value)
-    value.nil? ? nil : value.to_f.round(4)
+    if value.nil?
+      nil
+    else
+      value.to_f.round(4)
+    end
   end
 
-  # Plan data: actuals and the plan (engine forecast, override, plan value) per product and month.
   def plan_csv(plan)
     CSV.generate do |csv|
       csv << %w[product_code product_name group_code period type actual engine_forecast user_value plan_value trend_break method accuracy_pct]
@@ -27,7 +29,7 @@ module Exporters
     end
   end
 
-  # Raw data in the upload format, so it can be edited and uploaded again.
+  # raw data in the upload format, so it can be edited and re-uploaded
   def raw_csv(scenario)
     CSV.generate do |csv|
       csv << %w[product_code product_name period value group_code]
@@ -63,7 +65,6 @@ module Exporters
      line.actual_months, line.plan_months, number(line.accuracy)]
   end
 
-  # Forecast table for Excel: products x months, group subtotals, methods sheet.
   def forecast_xlsx(plan)
     package = Axlsx::Package.new
     book = package.workbook
@@ -153,8 +154,6 @@ module Exporters
     package.to_stream.read
   end
 
-  # Plan comparison: plan A vs plan B over the interval by product, group and
-  # in total (difference B − A), followed by the monthly totals.
   def comparison_csv(comparison)
     CSV.generate do |csv|
       csv << ["Plan comparison", comparison.interval_label, "plan A", comparison.scenario_a.name,
@@ -205,7 +204,7 @@ module Exporters
      number(line.difference_pct), line.in_a? ? 1 : 0, line.in_b? ? 1 : 0]
   end
 
-  # [month, plan A total, plan B total, B − A] per month of the interval
+  # one row per month: [month, plan A total, plan B total, B − A]
   def comparison_months(comparison)
     totals = comparison.monthly_totals
     totals[:periods].each_with_index.map do |period, i|
