@@ -1,0 +1,74 @@
+<% content_for :title, "API documentation" %>
+<% breadcrumb ["Home", root_path], ["API documentation"] %>
+<% base = "#{request.base_url}/api/v1" %>
+
+<div class="page-header">
+  <h1>API <small>connecting your ERP system</small></h1>
+</div>
+
+<div class="row">
+  <div class="col-md-8">
+    <p>
+      The JSON REST API lets an ERP system push monthly sales data, start a forecast and read the results back.
+      It is available with the <strong>full</strong> version. Generate your token on the
+      <%= link_to "profile page", profile_path(anchor: "api") %> and send it with every request:
+    </p>
+    <pre class="code">Authorization: Token token=YOUR_API_TOKEN</pre>
+    <p>
+      The machine-readable description (Swagger / OpenAPI 2.0) is at
+      <%= link_to "#{base}/swagger", api_v1_swagger_path %>.
+      A sample integration script that pushes an ERP CSV export is in the repository under
+      <code>docs/api/examples/erp_integration</code>.
+    </p>
+
+    <h3>Endpoints</h3>
+    <table class="table table-condensed table-striped">
+      <thead><tr><th>Method &amp; path</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>GET /api/v1/plans</code></td><td>Your plans (id, name, status, horizon, last forecast)</td></tr>
+        <tr><td><code>POST /api/v1/series</code></td><td>Upload or append time-series data (JSON array, same fields as the CSV)</td></tr>
+        <tr><td><code>POST /api/v1/forecasts</code></td><td>Start a forecast run for a plan (horizon, products) &rarr; returns a job id</td></tr>
+        <tr><td><code>GET /api/v1/forecasts/:id</code></td><td>Status and results (method, accuracy, forecast values)</td></tr>
+        <tr><td><code>GET /api/v1/plans/:id/export</code></td><td>Plan data as JSON, or CSV with <code>.csv</code></td></tr>
+        <tr><td><code>GET /api/v1/products?plan_id=</code></td><td>Products (master data) of a plan</td></tr>
+        <tr><td><code>GET /api/v1/groups?plan_id=</code></td><td>Product groups and hierarchy</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Example</h3>
+    <p>1. Push two months of data into plan 12:</p>
+    <pre class="code">curl -X POST <%= base %>/series \
+  -H "Authorization: Token token=$TOKEN" -H "Content-Type: application/json" \
+  -d '{"plan_id": 12, "mode": "append", "data": [
+        {"product_code": "P-100", "product_name": "Mineral water 1.5l", "period": "2017-01", "value": 12450, "group_code": "BEV"},
+        {"product_code": "P-100", "product_name": "Mineral water 1.5l", "period": "2017-02", "value": 11870, "group_code": "BEV"}]}'</pre>
+    <p>2. Start the forecast:</p>
+    <pre class="code">curl -X POST <%= base %>/forecasts -H "Authorization: Token token=$TOKEN" \
+  -H "Content-Type: application/json" -d '{"plan_id": 12, "horizon": 12}'
+# =&gt; {"id": 57, "status": "queued", "status_url": "<%= base %>/forecasts/57", ...}</pre>
+    <p>3. Poll until <code>"status": "finished"</code> and read the results:</p>
+    <pre class="code">curl <%= base %>/forecasts/57 -H "Authorization: Token token=$TOKEN"</pre>
+  </div>
+
+  <div class="col-md-4">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">Responses</h3></div>
+      <table class="table table-condensed small">
+        <tr><td><code>200</code> / <code>201</code> / <code>202</code></td><td>OK / created / accepted (queued)</td></tr>
+        <tr><td><code>401</code></td><td>missing or wrong token</td></tr>
+        <tr><td><code>403</code></td><td>account disabled or demo tier</td></tr>
+        <tr><td><code>404</code></td><td>plan or run not found</td></tr>
+        <tr><td><code>409</code></td><td>plan is archived (read-only)</td></tr>
+        <tr><td><code>422</code></td><td>validation failed (see <code>issues</code>)</td></tr>
+      </table>
+    </div>
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">Validation</h3></div>
+      <div class="panel-body small">
+        Rows sent to <code>/series</code> go through the same checks as CSV uploads: month format, numbers,
+        duplicates, gaps (filled by interpolation) and negative values. The response lists every issue with
+        its row number.
+      </div>
+    </div>
+  </div>
+</div>

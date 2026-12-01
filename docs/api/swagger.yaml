@@ -1,0 +1,348 @@
+swagger: "2.0"
+info:
+  title: Auto-Forecast API
+  version: "1.0"
+  description: |
+    JSON REST API for connecting ERP systems to the Auto-Forecast prototype:
+    push monthly time-series data, start forecast runs and read the results back.
+
+    Authentication: a per-user API token, generated on the profile page
+    (full tier only), sent as `Authorization: Token token=<token>`.
+basePath: /api/v1
+schemes: [http, https]
+consumes: [application/json]
+produces: [application/json]
+
+securityDefinitions:
+  ApiToken:
+    type: apiKey
+    in: header
+    name: Authorization
+    description: "Token token=<your API token>"
+security:
+  - ApiToken: []
+
+tags:
+  - name: plans
+  - name: series
+  - name: forecasts
+  - name: master data
+
+paths:
+  /plans:
+    get:
+      tags: [plans]
+      summary: List your plans
+      responses:
+        "200":
+          description: Plans of the authenticated user
+          schema:
+            type: array
+            items: { $ref: "#/definitions/Plan" }
+        "401": { $ref: "#/responses/Unauthorized" }
+        "403": { $ref: "#/responses/Forbidden" }
+
+  /plans/{id}/export:
+    get:
+      tags: [plans]
+      summary: Plan data (actuals, engine forecast, user corrections, plan values)
+      description: JSON by default; request `/plans/{id}/export.csv` for CSV.
+      produces: [application/json, text/csv]
+      parameters:
+        - { name: id, in: path, required: true, type: integer }
+      responses:
+        "200":
+          description: Plan export
+          schema: { $ref: "#/definitions/PlanExport" }
+        "404": { $ref: "#/responses/NotFound" }
+
+  /series:
+    post:
+      tags: [series]
+      summary: Upload or append time-series data
+      description: |
+        Same fields as the CSV upload. Rows go through the same validation
+        (month format, numbers, duplicates, gaps, negative values); gaps inside a
+        series are filled by linear interpolation. Rows with errors are skipped
+        and reported in `issues`.
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema: { $ref: "#/definitions/SeriesUpload" }
+      responses:
+        "201":
+          description: Data loaded
+          schema: { $ref: "#/definitions/SeriesResult" }
+        "404": { $ref: "#/responses/NotFound" }
+        "409": { $ref: "#/responses/Archived" }
+        "422":
+          description: Nothing could be loaded (see issues)
+          schema: { $ref: "#/definitions/Error" }
+
+  /forecasts:
+    post:
+      tags: [forecasts]
+      summary: Start a forecast run for a plan
+      description: The run is queued as a background job; poll `GET /forecasts/{id}`.
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            required: [plan_id]
+            properties:
+              plan_id: { type: integer }
+              horizon: { type: integer, minimum: 1, maximum: 24, description: "Months ahead (default: the plan's horizon)" }
+              product_codes:
+                type: array
+                items: { type: string }
+                description: Forecast only these products (default all)
+      responses:
+        "202":
+          description: Run queued
+          schema: { $ref: "#/definitions/ForecastRun" }
+        "404": { $ref: "#/responses/NotFound" }
+        "409": { $ref: "#/responses/Archived" }
+        "422":
+          description: Invalid horizon, unknown products or no data
+          schema: { $ref: "#/definitions/Error" }
+
+  /forecasts/{id}:
+    get:
+      tags: [forecasts]
+      summary: Status of a forecast run and, when finished, its results
+      parameters:
+        - { name: id, in: path, required: true, type: integer }
+      responses:
+        "200":
+          description: Run status (results included when status is "finished")
+          schema: { $ref: "#/definitions/ForecastRun" }
+        "404": { $ref: "#/responses/NotFound" }
+
+  /products:
+    get:
+      tags: [master data]
+      summary: Products of a plan
+      parameters:
+        - { name: plan_id, in: query, required: true, type: integer }
+      responses:
+        "200":
+          description: Products
+          schema:
+            type: array
+            items: { $ref: "#/definitions/Product" }
+
+  /groups:
+    get:
+      tags: [master data]
+      summary: Product groups and hierarchy of a plan
+      parameters:
+        - { name: plan_id, in: query, required: true, type: integer }
+      responses:
+        "200":
+          description: Product groups
+          schema:
+            type: array
+            items: { $ref: "#/definitions/Group" }
+
+responses:
+  Unauthorized:
+    description: Missing or invalid API token
+    schema: { $ref: "#/definitions/Error" }
+  Forbidden:
+    description: Account disabled, or API access needs the full version
+    schema: { $ref: "#/definitions/Error" }
+  NotFound:
+    description: Plan or run not found
+    schema: { $ref: "#/definitions/Error" }
+  Archived:
+    description: The plan is archived (read-only)
+    schema: { $ref: "#/definitions/Error" }
+
+definitions:
+  Error:
+    type: object
+    properties:
+      error: { type: string }
+      issues:
+        type: array
+        items: { $ref: "#/definitions/Issue" }
+
+  Issue:
+    type: object
+    properties:
+      row: { type: integer, description: "1-based index in the data array; absent for series-level messages" }
+      column: { type: string }
+      severity: { type: string, enum: [error, warning] }
+      message: { type: string }
+
+  Plan:
+    type: object
+    properties:
+      id: { type: integer }
+      name: { type: string }
+      status: { type: string, enum: [active, archived] }
+      horizon: { type: integer }
+      products: { type: integer }
+      last_forecast_at: { type: string, format: date-time }
+      last_forecast_id: { type: integer }
+
+  SeriesRow:
+    type: object
+    required: [product_code, product_name, period, value]
+    properties:
+      product_code: { type: string, example: "P-100" }
+      product_name: { type: string, example: "Mineral water 1.5l" }
+      period: { type: string, pattern: "^\\d{4}-\\d{2}$", example: "2017-03" }
+      value: { type: number, example: 12450.5 }
+      group_code: { type: string, example: "BEV" }
+
+  SeriesUpload:
+    type: object
+    required: [data]
+    properties:
+      plan_id: { type: integer, description: "Target plan" }
+      plan_name: { type: string, description: "Create a new plan with this name instead of plan_id" }
+      mode: { type: string, enum: [append, replace], default: append }
+      data:
+        type: array
+        items: { $ref: "#/definitions/SeriesRow" }
+
+  SeriesResult:
+    type: object
+    properties:
+      plan_id: { type: integer }
+      rows_received: { type: integer }
+      rows_loaded: { type: integer }
+      rows_rejected: { type: integer }
+      products_created: { type: integer }
+      products_updated: { type: integer }
+      months_interpolated: { type: integer }
+      series:
+        type: array
+        items:
+          type: object
+          properties:
+            code: { type: string }
+            length: { type: integer }
+            category: { type: string, enum: [too_short, short, medium, long] }
+            gaps: { type: integer }
+            negatives: { type: integer }
+      issues:
+        type: array
+        items: { $ref: "#/definitions/Issue" }
+
+  ForecastRun:
+    type: object
+    properties:
+      id: { type: integer }
+      plan_id: { type: integer }
+      job_id: { type: string }
+      status: { type: string, enum: [queued, running, finished, failed] }
+      horizon: { type: integer }
+      products_total: { type: integer }
+      products_done: { type: integer }
+      progress: { type: integer, description: "Percent" }
+      error: { type: string }
+      status_url: { type: string }
+      results:
+        type: array
+        items: { $ref: "#/definitions/ForecastResult" }
+
+  ForecastResult:
+    type: object
+    properties:
+      product_code: { type: string }
+      product_name: { type: string }
+      status: { type: string, enum: [ok, manual_required] }
+      method: { type: string, enum: [ses, holt, ma_trend, ma_trend_seasonal, decomposition, holt_winters] }
+      method_label: { type: string }
+      params: { type: object }
+      accuracy: { type: number, description: "Hold-out error of the chosen method, percent" }
+      accuracy_metric: { type: string, enum: [MAPE, sMAPE] }
+      traffic_light: { type: string, enum: [green, amber, red] }
+      seasonal: { type: boolean }
+      candidates:
+        type: array
+        description: Every method that competed, with its hold-out score
+        items:
+          type: object
+          properties:
+            method: { type: string }
+            label: { type: string }
+            eligible: { type: boolean }
+            score: { type: number }
+            selected: { type: boolean }
+            note: { type: string }
+      forecast:
+        type: array
+        items:
+          type: object
+          properties:
+            period: { type: string, example: "2017-04" }
+            value: { type: number, description: "Engine forecast" }
+            plan: { type: number, description: "Plan value incl. user corrections" }
+
+  PlanExport:
+    type: object
+    properties:
+      id: { type: integer }
+      name: { type: string }
+      status: { type: string, enum: [active, archived] }
+      horizon: { type: integer }
+      last_forecast_at: { type: string, format: date-time }
+      last_forecast_id: { type: integer }
+      products:
+        type: array
+        items:
+          type: object
+          properties:
+            code: { type: string }
+            name: { type: string }
+            group_code: { type: string }
+            method: { type: string }
+            accuracy: { type: number }
+            accuracy_metric: { type: string }
+            traffic_light: { type: string }
+            actuals:
+              type: array
+              items:
+                type: object
+                properties:
+                  period: { type: string }
+                  value: { type: number }
+            plan:
+              type: array
+              items:
+                type: object
+                properties:
+                  period: { type: string }
+                  engine: { type: number }
+                  user: { type: number }
+                  plan: { type: number }
+                  trend_break: { type: boolean }
+
+  Product:
+    type: object
+    properties:
+      code: { type: string }
+      name: { type: string }
+      group_code: { type: string }
+      unit: { type: string }
+      seasonality: { type: string, enum: [auto, seasonal, non_seasonal] }
+      observations: { type: integer }
+      first_period: { type: string }
+      last_period: { type: string }
+
+  Group:
+    type: object
+    properties:
+      code: { type: string }
+      name: { type: string }
+      parent_code: { type: string }
+      seasonality: { type: string, enum: [auto, seasonal, non_seasonal] }
+      product_codes:
+        type: array
+        items: { type: string }
