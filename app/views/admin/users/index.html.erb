@@ -1,0 +1,58 @@
+<% content_for :title, "User directory" %>
+<div class="page-header"><h1>Administration</h1></div>
+<%= render "admin/nav" %>
+
+<%= form_with url: admin_users_path, method: :get, class: "form-inline", style: "margin-bottom: 15px" do %>
+  <div class="form-group">
+    <%= text_field_tag :q, params[:q], class: "form-control input-sm", placeholder: "Name, e-mail or company" %>
+  </div>
+  <div class="form-group">
+    <%= select_tag :tier, options_for_select([["All tiers", ""], ["Demo", "demo"], ["Full", "full"]], params[:tier]), class: "form-control input-sm" %>
+  </div>
+  <div class="form-group">
+    <%= select_tag :role, options_for_select([["All roles", ""], ["User", "user"], ["Admin", "admin"]], params[:role]), class: "form-control input-sm" %>
+  </div>
+  <div class="form-group">
+    <%= select_tag :status, options_for_select([["Any status", ""], ["Disabled", "disabled"], ["Upgrade requested", "upgrade"]], params[:status]), class: "form-control input-sm" %>
+  </div>
+  <%= submit_tag "Filter", class: "btn btn-default btn-sm", name: nil %>
+  <%= link_to "Reset", admin_users_path, class: "btn btn-link btn-sm" %>
+<% end %>
+
+<table class="table table-striped table-condensed">
+  <thead>
+    <tr>
+      <th>E-mail</th><th>Name</th><th>Company</th><th>Tier</th><th>Role</th><th>Status</th>
+      <th class="num">Plans</th><th>Last sign-in</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @users.each do |user| %>
+      <tr class="<%= 'text-muted' if user.disabled? %>">
+        <td><%= link_to user.email, admin_user_path(user) %></td>
+        <td><%= user.name %></td>
+        <td><%= user.company %></td>
+        <td><%= tier_badge(user) %><% if user.upgrade_requested? %> <span class="label label-warning" title="Upgrade requested">!</span><% end %></td>
+        <td><%= role_badge(user) %></td>
+        <td>
+          <% if user.disabled? %><span class="label label-danger">disabled</span>
+          <% elsif user.confirmed_at.nil? %><span class="label label-warning">unconfirmed</span>
+          <% else %><span class="label label-success">active</span><% end %>
+        </td>
+        <td class="num"><%= user.scenarios.size %></td>
+        <td class="small"><%= user.last_sign_in_at ? l(user.last_sign_in_at, format: :short) : "–" %></td>
+        <td class="text-right nowrap">
+          <%= link_to "Edit", edit_admin_user_path(user), class: "btn btn-xs btn-default" %>
+          <% if policy(user).toggle_disabled? %>
+            <%= link_to user.disabled? ? "Enable" : "Disable", toggle_disabled_admin_user_path(user), method: :post,
+                        class: "btn btn-xs #{user.disabled? ? 'btn-success' : 'btn-danger'}",
+                        data: { confirm: "#{user.disabled? ? 'Enable' : 'Disable'} #{user.email}?" } %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<% if @users.empty? %><p class="muted">No users match the filter.</p><% end %>
+
+<%= paginate @users, theme: "twitter-bootstrap-3" %>

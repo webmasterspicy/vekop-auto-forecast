@@ -1,0 +1,11 @@
+<%= form_with model: [:admin, unit], html: { class: "form-horizontal" } do |f| %>
+  <%= render "shared/form_errors", record: unit %>
+  <%= render "shared/horizontal_field", f: f, field: :code, label: "Code", required: true, hint: "Short code, e.g. pcs, kg, HUF" %>
+  <%= render "shared/horizontal_field", f: f, field: :name, label: "Name", required: true %>
+  <div class="form-group">
+    <div class="col-sm-offset-3 col-sm-9">
+      <%= f.submit "Save", class: "btn btn-primary" %>
+      <%= link_to "Cancel", admin_units_path, class: "btn btn-default" %>
+    </div>
+  </div>
+<% end %>

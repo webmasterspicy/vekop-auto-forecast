@@ -1,0 +1,67 @@
+<% content_for :title, "Admin" %>
+<div class="page-header"><h1>Administration</h1></div>
+<%= render "admin/nav" %>
+
+<div class="row">
+  <div class="col-sm-3">
+    <div class="panel panel-default"><div class="panel-body text-center">
+      <div class="stat"><%= @users_total %></div>users
+      <div class="small muted"><%= @users_by_tier["full"].to_i %> full &middot; <%= @users_by_tier["demo"].to_i %> demo</div>
+    </div></div>
+  </div>
+  <div class="col-sm-3">
+    <div class="panel panel-default"><div class="panel-body text-center">
+      <div class="stat"><%= @pending_upgrades.size %></div>upgrade requests
+      <div class="small muted"><%= link_to "show", admin_users_path(status: "upgrade") %></div>
+    </div></div>
+  </div>
+  <div class="col-sm-3">
+    <div class="panel panel-default"><div class="panel-body text-center">
+      <div class="stat"><%= @plans_active %></div>active plans
+      <div class="small muted"><%= @plans_archived %> archived</div>
+    </div></div>
+  </div>
+  <div class="col-sm-3">
+    <div class="panel panel-default"><div class="panel-body text-center">
+      <div class="stat"><%= @runs_30_days.values.sum %></div>forecast runs (30 days)
+      <div class="small muted"><%= @runs_30_days["failed"].to_i %> failed</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-6">
+    <div class="panel panel-warning">
+      <div class="panel-heading"><h3 class="panel-title">Pending upgrade requests</h3></div>
+      <table class="table table-condensed">
+        <% @pending_upgrades.each do |user| %>
+          <tr>
+            <td><%= link_to user.display_name, admin_user_path(user) %><br><small class="muted"><%= user.company %></small></td>
+            <td class="small"><%= l user.upgrade_requested_at, format: :short %></td>
+            <td class="text-right"><%= link_to "Review", edit_admin_user_path(user), class: "btn btn-xs btn-default" %></td>
+          </tr>
+        <% end %>
+        <% if @pending_upgrades.empty? %>
+          <tr><td class="muted">No pending requests.</td></tr>
+        <% end %>
+      </table>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title">Newest users</h3></div>
+      <table class="table table-condensed">
+        <% @recent_users.each do |user| %>
+          <tr>
+            <td><%= link_to user.email, admin_user_path(user) %></td>
+            <td><%= tier_badge(user) %> <%= role_badge(user) if user.admin? %></td>
+            <td class="small text-right"><%= l user.created_at.to_date %></td>
+          </tr>
+        <% end %>
+      </table>
+      <div class="panel-footer small">
+        <%= @unconfirmed_count %> unconfirmed &middot; <%= @disabled_count %> disabled
+      </div>
+    </div>
+  </div>
+</div>

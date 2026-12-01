@@ -1,0 +1,23 @@
+<% content_for :title, "Units" %>
+<div class="page-header"><h1>Administration</h1></div>
+<%= render "admin/nav" %>
+
+<p><%= link_to new_admin_unit_path, class: "btn btn-primary btn-sm" do %><%= glyph "plus" %> New unit<% end %></p>
+
+<table class="table table-striped table-condensed" style="max-width: 600px">
+  <thead><tr><th>Code</th><th>Name</th><th class="num">Products</th><th></th></tr></thead>
+  <tbody>
+    <% @units.each do |unit| %>
+      <tr>
+        <td><code><%= unit.code %></code></td>
+        <td><%= unit.name %></td>
+        <td class="num"><%= unit.products.size %></td>
+        <td class="text-right">
+          <%= link_to "Edit", edit_admin_unit_path(unit), class: "btn btn-xs btn-default" %>
+          <%= link_to "Delete", admin_unit_path(unit), method: :delete, class: "btn btn-xs btn-danger",
+                      data: { confirm: "Delete unit #{unit.code}? Products using it keep their data." } %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

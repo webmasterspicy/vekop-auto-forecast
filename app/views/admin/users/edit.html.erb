@@ -1,0 +1,64 @@
+<% content_for :title, "Edit #{@user.email}" %>
+<div class="page-header"><h1>Administration</h1></div>
+<%= render "admin/nav" %>
+
+<h3>Edit user <small><%= @user.email %></small></h3>
+
+<% if @user.upgrade_requested? %>
+  <div class="alert alert-warning">
+    This user requested the full version on <%= l @user.upgrade_requested_at, format: :short %>.
+    Set the tier to <strong>Full</strong> once the subscription is arranged; the user is notified by e-mail.
+  </div>
+<% end %>
+
+<%= form_with model: @user, url: admin_user_path(@user), html: { class: "form-horizontal" } do |f| %>
+  <%= render "shared/form_errors", record: @user %>
+
+  <fieldset>
+    <legend>Access</legend>
+    <div class="form-group">
+      <%= f.label :tier, class: "col-sm-3 control-label" %>
+      <div class="col-sm-4">
+        <%= f.select :tier, [["Demo (free)", "demo"], ["Full (subscription)", "full"]], {}, class: "form-control" %>
+        <span class="help-block small">No live payments: setting "Full" stands in for the paid subscription.</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <%= f.label :role, class: "col-sm-3 control-label" %>
+      <div class="col-sm-4">
+        <%= f.select :role, [["User", "user"], ["Administrator", "admin"]], {}, class: "form-control", disabled: !policy(@user).change_role? %>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="col-sm-offset-3 col-sm-6">
+        <div class="checkbox">
+          <label><%= f.check_box :disabled, disabled: !policy(@user).change_role? %> Account disabled (cannot sign in)</label>
+        </div>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Details</legend>
+    <%= render "shared/horizontal_field", f: f, field: :name, label: "Name", required: true %>
+    <%= render "shared/horizontal_field", f: f, field: :email, label: "E-mail", required: true, type: :email_field %>
+    <%= render "shared/horizontal_field", f: f, field: :company, label: "Company" %>
+    <%= render "shared/horizontal_field", f: f, field: :job_title, label: "Job title" %>
+    <%= render "shared/horizontal_field", f: f, field: :phone, label: "Phone" %>
+    <%= render "shared/horizontal_field", f: f, field: :company_address, label: "Address" %>
+    <%= render "shared/horizontal_field", f: f, field: :company_tax_number, label: "Tax number" %>
+    <%= render "shared/horizontal_field", f: f, field: :industry, label: "Industry" %>
+    <div class="form-group">
+      <%= f.label :company_size, class: "col-sm-3 control-label" %>
+      <div class="col-sm-5"><%= f.select :company_size, User::COMPANY_SIZES, { include_blank: true }, class: "form-control" %></div>
+    </div>
+    <%= render "shared/horizontal_field", f: f, field: :erp_system, label: "ERP system" %>
+  </fieldset>
+
+  <div class="form-group">
+    <div class="col-sm-offset-3 col-sm-9">
+      <%= f.submit "Save", class: "btn btn-primary" %>
+      <%= link_to "Cancel", admin_user_path(@user), class: "btn btn-default" %>
+    </div>
+  </div>
+<% end %>
