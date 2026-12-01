@@ -86,7 +86,7 @@ RSpec.describe "Products and the graphical planner" do
 
         expect(response).to have_http_status(:forbidden)
         expect(response.parsed_body["error"]).to eq(
-          "This feature is part of the full version. Complete your profile and request an upgrade."
+          "This feature is part of the full version. See the pricing page to subscribe."
         )
         expect(scenario.result_for(product).forecast_values.map(&:user_value)).to all(be_nil)
       end

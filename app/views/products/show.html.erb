@@ -2,6 +2,9 @@
 <% breadcrumb ["Dashboard", root_path], ["Forecasting", scenarios_path], [@scenario.name, scenario_path(@scenario)], [@product.code] %>
 
 <div class="page-header">
+  <% if policy(@scenario).upload? %>
+    <%= link_to scenario_product_observations_path(@scenario, @product), class: "btn btn-default pull-right" do %><%= glyph "pencil" %> Edit actuals<% end %>
+  <% end %>
   <h1><%= @product.code %> <small><%= @product.name %></small></h1>
   <p class="text-muted">
     <% if @product.product_group %>Group <%= link_to @product.product_group.to_s, scenario_product_group_path(@scenario, @product.product_group) %> &middot; <% end %>
@@ -12,7 +15,10 @@
 </div>
 
 <% if @result.nil? %>
-  <div class="alert alert-info">The forecast has not been run for this product yet. <%= link_to "Go to the plan", scenario_path(@scenario), class: "alert-link" %> and run it.</div>
+  <div class="alert alert-info">
+    The forecast has not been run for this product yet. <%= link_to "Go to the plan", scenario_path(@scenario), class: "alert-link" %> and run it.
+    <% if @product.observations.size < 3 %>With fewer than 3 months of actuals the run creates empty plan months for you to fill in by hand.<% end %>
+  </div>
 <% elsif @result.manual_required? %>
   <div class="alert alert-warning">
     This series has fewer than 3 months of data, so there is no automatic forecast.
@@ -21,6 +27,14 @@
 <% end %>
 
 <% if @result %>
+  <% sentences = ForecastNarrative.new(@product, @result, @calculator).sentences %>
+  <% if sentences.any? %>
+    <div class="panel panel-info">
+      <div class="panel-heading"><h3 class="panel-title">The forecast in plain words</h3></div>
+      <div class="panel-body"><p style="margin: 0"><%= safe_join(sentences, " ") %></p></div>
+    </div>
+  <% end %>
+
   <div class="row">
     <div class="col-md-8">
       <div class="panel panel-default">
@@ -40,7 +54,7 @@
                   <%= glyph "resize-vertical" %> Move points</button>
                 <button type="button" class="btn btn-default js-mode" data-mode="break" title="Click a forecast point to set or remove a trend break">
                   <%= glyph "scissors" %> Trend break</button>
-                <button type="button" class="btn btn-default js-mode" data-mode="trend" title="Drag the ends of a break's trend line">
+                <button type="button" class="btn btn-default js-mode" data-mode="trend" title="Drag the ends of a trend line">
                   <%= glyph "signal" %> Trend line</button>
               </div>
               <span class="plan-saving js-saving"></span>
@@ -54,7 +68,7 @@
             <span style="color:#337ab7">&#9632;</span> actual &nbsp;
             <span style="color:#999">&#9632;</span> engine forecast &nbsp;
             <span style="color:#d9534f">&#9632;</span> plan &nbsp;
-            <span style="color:#8a1f11">- -</span> trend line after a break
+            <span style="color:#8a1f11">- -</span> trend line (drag its ends in "Trend line" mode)
           </p>
         </div>
       </div>
@@ -86,11 +100,18 @@
         <div class="panel-heading"><h3 class="panel-title">Forecast method</h3></div>
         <table class="table table-condensed table-compact">
           <tr><th>Accuracy</th><td><%= accuracy_badge(@result) %></td></tr>
-          <tr><th>Method</th><td><%= @result.manual_required? ? "manual planning" : @result.method_label %></td></tr>
+          <tr><th>Method</th><td><%= @result.manual_required? ? "manual planning" : @result.method_label %>
+            <% unless @result.manual_required? %><%= method_source_label(@result) %><% end %></td></tr>
+          <% if @result.method_note.present? && @result.method_source == "fallback" %>
+            <tr><td colspan="2" class="small text-warning"><%= @result.method_note %></td></tr>
+          <% end %>
           <% if @result.params.present? %>
             <tr><th>Parameters</th><td><%= @result.params.map { |k, v| "#{k} = #{v.is_a?(Numeric) ? v.round(4) : v}" }.join(", ") %></td></tr>
           <% end %>
           <tr><th>Series length</th><td><%= @result.observations_count %> months <%= length_category_label(@result.length_category) %></td></tr>
+          <% if @result.history_start %>
+            <tr><th>History used</th><td>from <%= period_label(@result.history_start) %></td></tr>
+          <% end %>
           <tr><th>Seasonal</th><td><%= yes_no(@result.seasonal?) %> <span class="muted small">(<%= @result.seasonality_source.to_s.humanize.downcase %>)</span></td></tr>
           <% if @result.seasonality_test.present? %>
             <tr><th>Seasonality test</th><td class="small"><%= seasonality_test_summary(@result.seasonality_test) %></td></tr>
@@ -116,7 +137,7 @@
         <% end %>
       </div>
 
-      <%= render "shared/seasonality_form", owner: @product, url: seasonality_scenario_product_path(@scenario, @product),
+      <%= render "shared/forecast_settings_form", owner: @product, url: seasonality_scenario_product_path(@scenario, @product),
                  editable: @can_season, computed: @product.computed_indices || @result&.adjustment_indices %>
 
       <% if policy(@scenario).manage_hierarchy? %>

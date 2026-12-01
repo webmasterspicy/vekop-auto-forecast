@@ -113,9 +113,17 @@ RSpec.describe PlanEditor do
       end
     end
 
-    it "needs a trend break at the period" do
-      expect { apply(op: "set_trend", period: "2025-03", start_value: 1, end_value: 2) }
-        .to raise_error(PlanEditor::Error, "There is no trend break at 2025-03")
+    it "creates the trend break when the line is set where there is none (setting the trend line directly)" do
+      apply(op: "set_trend", period: "2025-03", start_value: 1, end_value: 2)
+
+      expect(result.forecast_values.reload.map(&:is_break)).to eq([false, false, true, false, false, false])
+      expect(user_values_now).to eq([nil, nil, 1.0, nil, nil, 2.0])
+    end
+
+    it "does not leave a break behind when the line is incomplete" do
+      expect { apply(op: "set_trend", period: "2025-03", start_value: 1, end_value: "") }
+        .to raise_error(PlanEditor::Error, "Both ends of the trend line are needed")
+      expect(result.forecast_values.reload.map(&:is_break)).to all(be(false))
     end
 
     context "with a break" do

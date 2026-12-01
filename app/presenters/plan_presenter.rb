@@ -38,8 +38,25 @@ class PlanPresenter
           end_trend: segment["slope"] && (segment["intercept"] + segment["slope"] * to).round(4)
         }
       end,
+      lead_trend: lead_trend_json(rows),
       seasonal_indices: @result.adjustment_indices,
       totals: { plan: rows.filter_map(&:plan_value).sum.round(2), engine: rows.filter_map(&:engine_value).sum.round(2) }
+    }
+  end
+
+  private
+
+  def lead_trend_json(rows)
+    lead = @calculator.lead_trend
+    return nil unless lead
+
+    from = lead["from"]
+    to = lead["to"]
+    {
+      from: rows[from].period.strftime("%Y-%m"),
+      to: rows[to].period.strftime("%Y-%m"),
+      start_trend: (lead["intercept"] + lead["slope"] * from).round(4),
+      end_trend: (lead["intercept"] + lead["slope"] * to).round(4)
     }
   end
 end

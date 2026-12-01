@@ -1,0 +1,80 @@
+<% content_for :title, "Actuals – #{@product.code}" %>
+<% breadcrumb ["Dashboard", root_path], ["Forecasting", scenarios_path], [@scenario.name, scenario_path(@scenario)],
+              [@product.code, scenario_product_path(@scenario, @product)], ["Actuals"] %>
+<% editable = policy(@scenario).upload? %>
+
+<div class="page-header">
+  <%= link_to "Back to the planner", scenario_product_path(@scenario, @product), class: "btn btn-default pull-right" %>
+  <h1>Actuals <small><%= @product.code %> – <%= @product.name %></small></h1>
+</div>
+
+<div class="row">
+  <div class="col-md-6">
+    <% if @observations.any? %>
+      <%= form_with url: update_all_scenario_product_observations_path(@scenario, @product), method: :patch do %>
+        <div class="panel panel-default">
+          <div class="panel-heading"><h3 class="panel-title"><%= pluralize(@observations.size, "month") %> of actuals</h3></div>
+          <div class="plan-table">
+            <table class="table table-condensed table-compact table-numbers">
+              <thead><tr><th>Month</th><th class="num">Value</th><th></th></tr></thead>
+              <tbody>
+                <% @observations.each do |o| %>
+                  <tr>
+                    <td><%= period_label(o.period) %></td>
+                    <td class="num">
+                      <%= text_field_tag "values[#{period_label(o.period)}]", o.value.to_f.round(4),
+                                         class: "form-control plan-input", disabled: !editable %>
+                    </td>
+                    <td class="small muted"><%= "interpolated" if o.interpolated %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+          <% if editable %>
+            <div class="panel-footer">
+              <%= submit_tag "Save changes", class: "btn btn-primary btn-sm" %>
+              <span class="small muted">Empty a field to remove that month.</span>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% else %>
+      <div class="alert alert-info">
+        This product has no actuals yet. Add months on the right, or leave it empty: a series shorter than
+        3 months is planned by hand in the planner after the next forecast run.
+      </div>
+    <% end %>
+  </div>
+
+  <div class="col-md-6">
+    <% if editable %>
+      <div class="panel panel-default">
+        <div class="panel-heading"><h3 class="panel-title">Add a month</h3></div>
+        <div class="panel-body">
+          <%= form_with url: scenario_product_observations_path(@scenario, @product), method: :post, class: "form-inline" do %>
+            <div class="form-group">
+              <%= label_tag :period, "Month", class: "sr-only" %>
+              <%= month_field_tag :period, period_label(@next_period), class: "form-control input-sm", placeholder: "YYYY-MM" %>
+            </div>
+            <div class="form-group">
+              <%= label_tag :value, "Value", class: "sr-only" %>
+              <%= text_field_tag :value, nil, class: "form-control input-sm", placeholder: "Value" %>
+            </div>
+            <%= submit_tag "Add", class: "btn btn-default btn-sm" %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+    <div class="panel panel-default">
+      <div class="panel-body small">
+        <p>Actuals are the monthly values the forecast is based on. They normally come from a CSV upload or the
+          API; here you can correct them or add months by hand.</p>
+        <p>A month removed from the middle of the series becomes a gap, which is filled by linear interpolation
+          (marked "interpolated"), as with uploads. To shorten a series, remove months at its start or end, or
+          set "Use history from" in the forecast settings.</p>
+        <p>Changes take effect at the next forecast run.</p>
+      </div>
+    </div>
+  </div>
+</div>

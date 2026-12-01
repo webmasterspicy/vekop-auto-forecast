@@ -15,7 +15,8 @@
   var HELP = {
     points: 'Drag the red plan points. The table below follows; edits in the table move the points.',
     'break': 'Click a forecast month on the chart (or tick the box in the table) to set or remove a trend break there.',
-    trend: 'Drag either end of a dashed trend line. The months of that segment are recalculated from the line.'
+    trend: 'Drag either end of a dashed trend line; the months it covers are recalculated from the line. ' +
+           'The first line is the trend of the whole forecast: moving it adds a trend break at its first month.'
   };
 
   // Vertical dashed line at every trend break.
@@ -99,32 +100,44 @@
     if (h > 0 && data.forecast.length && data.forecast[0].engine !== null) { engine[h - 1] = data.history[h - 1].value; }
     var plan = pad(h).concat($.map(data.forecast, function (f) { return f.plan; }));
 
+    // In "Trend line" mode the plan points are hidden (and dimmed) so the
+    // trend-line handles underneath them can be grabbed.
+    var trendMode = this.mode === 'trend';
     var sets = [
       $.extend(AF.dataset({ label: 'Actual', data: actual, color: COLORS.actual }), { dragData: false }),
-      $.extend(AF.dataset({ label: 'Engine forecast', data: engine, color: COLORS.engine, dashed: true, pointRadius: 0 }), { dragData: false }),
-      $.extend(AF.dataset({ label: 'Plan', data: plan, color: COLORS.plan, pointRadius: 4 }), {
+      // no hit area: the engine line runs under plan points and trend handles
+      $.extend(AF.dataset({ label: 'Engine forecast', data: engine, color: COLORS.engine, dashed: true, pointRadius: 0 }), {
+        dragData: false, pointHitRadius: 0
+      }),
+      $.extend(AF.dataset({ label: 'Plan', data: plan, color: trendMode ? 'rgba(217,83,79,0.35)' : COLORS.plan, pointRadius: trendMode ? 0 : 4 }), {
         dragData: this.editable && this.mode === 'points',
-        pointHoverRadius: 7,
+        pointHoverRadius: trendMode ? 0 : 7,
+        pointHitRadius: trendMode ? 0 : 1,
         role: 'plan'
       })
     ];
 
     var self = this;
-    $.each(data.segments, function (_, segment) {
-      if (!segment.is_break || segment.start_trend === null) { return; }
+    var addTrend = function (segment, label) {
       var from = h + self.indexOf(segment.from);
       var to = h + self.indexOf(segment.to);
       var line = pad(h + data.forecast.length);
       line[from] = segment.start_trend;
       line[to] = segment.end_trend;
-      sets.push($.extend(AF.dataset({ label: 'Trend ' + segment.from, data: line, color: COLORS.trend, dashed: true, pointRadius: 5 }), {
+      sets.push($.extend(AF.dataset({ label: label, data: line, color: COLORS.trend, dashed: true, pointRadius: trendMode ? 6 : 3 }), {
         spanGaps: true,
-        dragData: self.editable && self.mode === 'trend',
+        dragData: self.editable && trendMode,
         role: 'trend',
         segment: segment,
         fromIndex: from,
         toIndex: to
       }));
+    };
+    // trend of the plan before the first break (the whole horizon without breaks)
+    if (data.lead_trend) { addTrend(data.lead_trend, 'Trend'); }
+    $.each(data.segments, function (_, segment) {
+      if (!segment.is_break || segment.start_trend === null) { return; }
+      addTrend(segment, 'Trend from ' + segment.from);
     });
     return sets;
   };

@@ -29,6 +29,27 @@ class PlanCalculator
 
   def segments = adjustment[:segments]
 
+  # Trend line of the plan before the first trend break (the whole horizon
+  # when there is none): a least-squares line through the deseasonalised plan
+  # values. The planner draws it so the user can set the trend directly;
+  # dragging it creates a break at the first forecast month.
+  def lead_trend
+    return @lead_trend if defined?(@lead_trend)
+
+    first_break = values.index(&:is_break)
+    last = (first_break || values.size) - 1
+    points = (0..last).filter_map do |i|
+      plan = rows[i].plan_value
+      plan && [i, plan / seasonal_index_for(values[i].period)]
+    end
+    @lead_trend = if points.size < 2 || first_break&.zero?
+                    nil
+                  else
+                    slope, intercept = least_squares(points)
+                    { "from" => 0, "to" => last, "intercept" => intercept, "slope" => slope }
+                  end
+  end
+
   def plan_by_period = rows.to_h { |row| [row.period, row.plan_value] }
 
   def seasonal_index_for(period)
@@ -37,6 +58,15 @@ class PlanCalculator
   end
 
   private
+
+  def least_squares(points)
+    n = points.size.to_f
+    mean_x = points.sum(&:first) / n
+    mean_y = points.sum(&:last) / n
+    sxx = points.sum { |x, _| (x - mean_x)**2 }
+    slope = sxx.zero? ? 0.0 : points.sum { |x, y| (x - mean_x) * (y - mean_y) } / sxx
+    [slope, mean_y - slope * mean_x]
+  end
 
   def adjustment
     @adjustment ||= begin

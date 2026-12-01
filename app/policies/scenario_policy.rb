@@ -15,6 +15,11 @@ class ScenarioPolicy < ApplicationPolicy
   def upload? = update?
   def run_forecast? = update?
 
+  # Adding a product by hand; the demo tier keeps its one-series limit.
+  def create_product?
+    update? && (user.full? || record.products.count < AppSetting.get(:demo_max_products))
+  end
+
   def manage_hierarchy? = update? && user.full?
   def adjust_seasonality? = update? && user.full?
   def correct_plan? = update? && user.full?

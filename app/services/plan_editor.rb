@@ -56,9 +56,12 @@ class PlanEditor
     value.update!(is_break: !value.is_break)
   end
 
+  # The segment starts at `period`. Dragging the trend line of the plan before
+  # any break ("set the trend lines manually") arrives here without a break;
+  # one is created at that month so the line takes over from there.
   def set_trend(period, start_raw, end_raw)
     start = find(period)
-    raise Error, "There is no trend break at #{period}" unless start.is_break
+    start.update!(is_break: true) unless start.is_break
 
     from = @values.index(start)
     next_break = @values.each_index.find { |i| i > from && @values[i].is_break }

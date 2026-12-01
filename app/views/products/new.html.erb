@@ -1,0 +1,35 @@
+<% content_for :title, "Add product" %>
+<% breadcrumb ["Dashboard", root_path], ["Forecasting", scenarios_path], [@scenario.name, scenario_path(@scenario)], ["Add product"] %>
+
+<div class="page-header"><h1>Add a product <small><%= @scenario.name %></small></h1></div>
+
+<p class="text-muted">
+  Add a product by hand, for example a new product without sales history. You can enter its actuals on the next
+  page, or leave them empty and plan it month by month after the next forecast run.
+</p>
+
+<%= form_with model: @product, url: scenario_products_path(@scenario), html: { class: "form-horizontal" } do |f| %>
+  <%= render "shared/form_errors", record: @product %>
+  <%= render "shared/horizontal_field", f: f, field: :code, label: "Product code", required: true %>
+  <%= render "shared/horizontal_field", f: f, field: :name, label: "Name", required: true %>
+  <% if current_user.full? %>
+    <div class="form-group">
+      <%= f.label :product_group_id, "Product group", class: "col-sm-3 control-label" %>
+      <div class="col-sm-5">
+        <%= f.select :product_group_id, @scenario.product_groups.map { |g| [g.to_s, g.id] }, { include_blank: "– none –" }, class: "form-control" %>
+      </div>
+    </div>
+  <% end %>
+  <div class="form-group">
+    <%= f.label :unit_id, "Unit", class: "col-sm-3 control-label" %>
+    <div class="col-sm-5">
+      <%= f.select :unit_id, Unit.all.map { |u| ["#{u.code} – #{u.name}", u.id] }, { include_blank: "– none –" }, class: "form-control" %>
+    </div>
+  </div>
+  <div class="form-group">
+    <div class="col-sm-offset-3 col-sm-9">
+      <%= f.submit "Add product", class: "btn btn-primary" %>
+      <%= link_to "Cancel", scenario_path(@scenario), class: "btn btn-default" %>
+    </div>
+  </div>
+<% end %>

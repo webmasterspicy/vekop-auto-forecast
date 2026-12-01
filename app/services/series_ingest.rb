@@ -51,6 +51,12 @@ class SeriesIngest
     stats
   end
 
+  # Re-creates the interpolated months of a product after its actuals were
+  # edited by hand. Returns the number of months filled.
+  def self.refill_gaps(product)
+    new(product.scenario, []).send(:fill_gaps, product)
+  end
+
   private
 
   def ensure_groups(stats)
