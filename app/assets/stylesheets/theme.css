@@ -5,9 +5,9 @@
    ============================================================ */
 
 /* ---- Brand in the navbar ---------------------------------- */
-.navbar-brand.brand { padding: 8px 15px; height: 50px; }
-.brand-logo { height: 34px; width: auto; vertical-align: middle; margin-right: 9px; }
-.brand-name { vertical-align: middle; font-weight: 700; font-size: 20px; letter-spacing: 1px; color: #e02027; }
+.navbar-brand.brand { display: flex; align-items: center; height: 50px; padding-top: 0; padding-bottom: 0; }
+.brand-logo { height: 32px; width: auto; margin-right: 8px; }
+.brand-name { font-weight: 700; font-size: 20px; letter-spacing: 1px; line-height: 1; color: #e02027; }
 
 /* ---- Navbar: black with red highlights -------------------- */
 .navbar-inverse { background-color: #000; background-image: none; border-color: #000; box-shadow: none; }
