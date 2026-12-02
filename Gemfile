@@ -20,6 +20,8 @@ gem "pundit"
 gem "sidekiq"
 # Daily scheduled jobs (subscription reminders and expiry), MIT licence
 gem "sidekiq-cron"
+# Redis client for the Rails cache store in production (see production.rb)
+gem "redis"
 
 # Data import/export
 gem "csv"
