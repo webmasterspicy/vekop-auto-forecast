@@ -8,7 +8,7 @@ RSpec.describe "E-mails" do
       mail = described_class.welcome(user)
 
       expect(mail.to).to eq(["anna@example.com"])
-      expect(mail.subject).to eq("Welcome to Auto-Forecast")
+      expect(mail.subject).to eq("Welcome to PLAN@")
       expect(mail.body.decoded).to include("Anna Planner")
     end
 
@@ -16,7 +16,7 @@ RSpec.describe "E-mails" do
       mail = described_class.account_created(user, "raw-token-123")
 
       expect(mail.to).to eq(["anna@example.com"])
-      expect(mail.subject).to eq("Your Auto-Forecast account has been created")
+      expect(mail.subject).to eq("Your PLAN@ account has been created")
       body = mail.body.decoded
       expect(body).to include("/users/password/edit?reset_password_token=raw-token-123", "valid for 6 hours",
                               "Forgot your password?", "/users/password/new")

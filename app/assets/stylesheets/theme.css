@@ -1,0 +1,75 @@
+/* ============================================================
+   PLAN@ brand theme — red (#e02027) and black over Bootstrap 3.
+   Logo reds: #ef313b (bright) · #e72027 (mid) · #d11f2b (deep).
+   Loaded after app.css via require_tree, so these win.
+   ============================================================ */
+
+/* ---- Brand in the navbar ---------------------------------- */
+.navbar-brand.brand { padding: 8px 15px; height: 50px; }
+.brand-logo { height: 34px; width: auto; vertical-align: middle; margin-right: 9px; }
+.brand-name { vertical-align: middle; font-weight: 700; font-size: 20px; letter-spacing: 1px; color: #e02027; }
+
+/* ---- Navbar: black with red highlights -------------------- */
+.navbar-inverse { background-color: #000; background-image: none; border-color: #000; box-shadow: none; }
+.navbar-inverse .navbar-brand,
+.navbar-inverse .navbar-brand:hover,
+.navbar-inverse .navbar-brand:focus { color: #fff; }
+.navbar-inverse .navbar-nav > li > a { color: #cfcfcf; text-shadow: none; }
+.navbar-inverse .navbar-nav > li > a:hover,
+.navbar-inverse .navbar-nav > li > a:focus { color: #fff; }
+.navbar-inverse .navbar-nav > .active > a,
+.navbar-inverse .navbar-nav > .active > a:hover,
+.navbar-inverse .navbar-nav > .active > a:focus,
+.navbar-inverse .navbar-nav > .open > a,
+.navbar-inverse .navbar-nav > .open > a:hover,
+.navbar-inverse .navbar-nav > .open > a:focus { background-color: #e02027; background-image: none; color: #fff; box-shadow: none; }
+.navbar-inverse .navbar-toggle { border-color: #333; }
+.navbar-inverse .navbar-toggle:hover,
+.navbar-inverse .navbar-toggle:focus { background-color: #e02027; }
+.navbar-inverse .navbar-toggle .icon-bar { background-color: #fff; }
+.navbar-inverse .navbar-collapse,
+.navbar-inverse .navbar-form { border-color: #1a1a1a; }
+.navbar-inverse .navbar-nav > .dropdown > a .caret { border-top-color: #ccc; border-bottom-color: #ccc; }
+
+/* ---- Buttons ---------------------------------------------- */
+.btn-primary { color: #fff; background-color: #e02027; border-color: #b81820;
+  background-image: linear-gradient(to bottom, #ea2f38 0%, #cf1b23 100%); background-repeat: repeat-x;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, .2); }
+.btn-primary:hover, .btn-primary:focus, .btn-primary.focus { background-color: #c21820;
+  background-image: linear-gradient(to bottom, #cf1b23 0%, #b3151d 100%); border-color: #8f1319; }
+.btn-primary:active, .btn-primary.active, .open > .dropdown-toggle.btn-primary { background-color: #c21820;
+  background-image: none; border-color: #8f1319; }
+.btn-primary.disabled, .btn-primary[disabled], fieldset[disabled] .btn-primary { background-color: #e8686d;
+  background-image: none; border-color: #d49a9c; }
+
+/* ---- Links ------------------------------------------------- */
+a { color: #cf1b23; }
+a:hover, a:focus { color: #9f1319; }
+.btn-link { color: #cf1b23; }
+
+/* ---- Primary accents -------------------------------------- */
+.text-primary { color: #cf1b23; }
+.bg-primary { background-color: #e02027; color: #fff; }
+.label-primary { background-color: #e02027; }
+.panel-primary { border-color: #e02027; }
+.panel-primary > .panel-heading { color: #fff; background-color: #e02027; border-color: #e02027; }
+.panel-primary > .panel-heading + .panel-collapse > .panel-body { border-top-color: #e02027; }
+.progress-bar { background-color: #e02027; background-image: linear-gradient(to bottom, #ea2f38, #cf1b23); }
+.list-group-item.active, .list-group-item.active:hover, .list-group-item.active:focus { background-color: #e02027; border-color: #e02027; }
+.nav-pills > li.active > a, .nav-pills > li.active > a:hover, .nav-pills > li.active > a:focus { background-color: #e02027; }
+.pagination > li > a, .pagination > li > span { color: #cf1b23; }
+.pagination > .active > a, .pagination > .active > a:hover,
+.pagination > .active > span, .pagination > .active > a:focus { background-color: #e02027; border-color: #e02027; }
+
+/* ---- Forms: red focus glow -------------------------------- */
+.form-control:focus { border-color: #ea2f38; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075), 0 0 8px rgba(224, 32, 39, .4); }
+
+/* ---- Landing / dashboard accents -------------------------- */
+.jumbotron { background: #f7eff0; border: 1px solid #e6cccd; }
+.jumbotron h1 { color: #cf1b23; }
+.module-tile .glyphicon { color: #e02027; }
+
+/* ---- Footer: black bar with a red rule -------------------- */
+.footer { border-top: 3px solid #e02027; background: #111; color: #aaa; }
+.footer a { color: #e8686d; }
+.footer a:hover, .footer a:focus { color: #fff; }

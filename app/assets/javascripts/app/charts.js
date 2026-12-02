@@ -99,7 +99,7 @@ window.AF = window.AF || {};
     doc.setFontSize(14);
     doc.text(title, 15, 15);
     doc.setFontSize(8);
-    doc.text('Auto-Forecast · exported ' + new Date().toISOString().slice(0, 16).replace('T', ' '), 15, 20);
+    doc.text('PLAN@ · exported ' + new Date().toISOString().slice(0, 16).replace('T', ' '), 15, 20);
     doc.addImage(AF.chartImage(canvas), 'PNG', 15, 25, width, Math.min(height, 175));
     doc.save(name);
   };

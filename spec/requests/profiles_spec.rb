@@ -49,7 +49,7 @@ RSpec.describe "Profile" do
   describe "newsletter" do
     it "subscribes and unsubscribes from the profile form" do
       get edit_profile_path
-      expect(response.body).to include("Send me the Auto-Forecast newsletter")
+      expect(response.body).to include("Send me the PLAN@ newsletter")
 
       patch profile_path, params: { user: { newsletter: "1" } }
       expect(user.reload).to be_newsletter

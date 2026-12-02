@@ -24,7 +24,7 @@ Devise.setup do |config|
   # Configure the e-mail address which will be shown in Devise::Mailer,
   # note that it will be overwritten if you use your own mailer class
   # with default "from" parameter.
-  config.mailer_sender = ENV.fetch("MAIL_FROM", "Auto-Forecast <no-reply@localhost>")
+  config.mailer_sender = ENV.fetch("MAIL_FROM", '"PLAN@" <no-reply@localhost>')
 
   # Configure the class responsible to send e-mails.
   # config.mailer = 'Devise::Mailer'
@@ -197,7 +197,7 @@ Devise.setup do |config|
   # Defines which strategy will be used to lock an account.
   # :failed_attempts = Locks an account after a number of failed attempts to sign in.
   # :none            = No lock strategy. You should handle locking by yourself.
-  # Auto-Forecast: lock after 10 failed sign-ins; the user unlocks the account
+  # PLAN@: lock after 10 failed sign-ins; the user unlocks the account
   # from the e-mailed link, or it unlocks by itself after an hour. Admins can
   # unlock it from the user page. (Sign-in is also rate limited per IP address
   # in Users::SessionsController.)

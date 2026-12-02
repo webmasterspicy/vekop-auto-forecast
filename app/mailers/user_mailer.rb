@@ -1,7 +1,7 @@
 class UserMailer < ApplicationMailer
   def welcome(user)
     @user = user
-    mail to: user.email, subject: "Welcome to Auto-Forecast"
+    mail to: user.email, subject: "Welcome to PLAN@"
   end
 
   def tier_changed(user)
@@ -18,6 +18,6 @@ class UserMailer < ApplicationMailer
     @user = user
     @token = token
     @valid_for = Devise.reset_password_within.inspect
-    mail to: user.email, subject: "Your Auto-Forecast account has been created"
+    mail to: user.email, subject: "Your PLAN@ account has been created"
   end
 end

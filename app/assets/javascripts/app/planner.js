@@ -11,7 +11,7 @@
 (function ($, AF) {
   'use strict';
 
-  var COLORS = { actual: '#337ab7', engine: '#999999', plan: '#d9534f', trend: '#8a1f11', breakLine: 'rgba(217,83,79,0.6)' };
+  var COLORS = { actual: '#1a1a1a', engine: '#999999', plan: '#d9534f', trend: '#8a1f11', breakLine: 'rgba(217,83,79,0.6)' };
   var HELP = {
     points: 'Drag the red plan points. The table below follows; edits in the table move the points.',
     'break': 'Click a forecast month on the chart (or tick the box in the table) to set or remove a trend break there.',

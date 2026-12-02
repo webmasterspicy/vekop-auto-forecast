@@ -1,12 +1,12 @@
 <p>Dear <%= @user.display_name %>,</p>
 
-<p>An Auto-Forecast account has been created for you<%= " (#{@user.company})" if @user.company.present? %>.
+<p>A PLAN@ account has been created for you<%= " (#{@user.company})" if @user.company.present? %>.
   You sign in with this e-mail address: <strong><%= @user.email %></strong>.</p>
 
 <p>Please set your password first:</p>
 
 <p><a href="<%= edit_user_password_url(reset_password_token: @token) %>"
-      style="display: inline-block; background: #337ab7; color: #fff; padding: 8px 14px; text-decoration: none; border-radius: 3px;">Set my password</a></p>
+      style="display: inline-block; background: #e02027; color: #fff; padding: 8px 14px; text-decoration: none; border-radius: 3px;">Set my password</a></p>
 
 <p>The link is valid for <%= @valid_for %>. If it has expired, open
   <a href="<%= new_user_password_url %>">Forgot your password?</a> on the sign-in page and enter your
@@ -16,4 +16,4 @@
   <% if @user.demo? %>The full version is available as a monthly, quarterly or annual subscription:
     see <a href="<%= pricing_url %>">pricing</a>.<% end %></p>
 
-<p><a href="<%= root_url %>">Open Auto-Forecast</a></p>
+<p><a href="<%= root_url %>">Open PLAN@</a></p>

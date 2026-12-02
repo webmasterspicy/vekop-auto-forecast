@@ -6,7 +6,7 @@ class SubscriptionMailer < ApplicationMailer
     @current = @user.subscriptions.active.where(ends_on: Date.current..).where.not(id: subscription.id)
                     .order(:ends_on).last
     mail to: @user.email,
-         subject: "Pro-forma invoice #{subscription.reference}: Auto-Forecast full version, " \
+         subject: "Pro-forma invoice #{subscription.reference}: PLAN@ full version, " \
                   "#{subscription.period_label.downcase} subscription"
   end
 
@@ -17,12 +17,12 @@ class SubscriptionMailer < ApplicationMailer
 
   def renewal_reminder(subscription)
     setup(subscription)
-    mail to: @user.email, subject: "Your Auto-Forecast subscription ends on #{I18n.l(subscription.ends_on)}"
+    mail to: @user.email, subject: "Your PLAN@ subscription ends on #{I18n.l(subscription.ends_on)}"
   end
 
   def expired(subscription)
     setup(subscription)
-    mail to: @user.email, subject: "Your Auto-Forecast subscription has ended"
+    mail to: @user.email, subject: "Your PLAN@ subscription has ended"
   end
 
   def cancelled(subscription, downgraded = false)

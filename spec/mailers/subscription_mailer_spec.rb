@@ -9,7 +9,7 @@ RSpec.describe SubscriptionMailer do
       mail = described_class.pro_forma(order)
 
       expect(mail.to).to eq(["anna@example.com"])
-      expect(mail.subject).to eq("Pro-forma invoice AF-2026-654321: Auto-Forecast full version, annual subscription")
+      expect(mail.subject).to eq("Pro-forma invoice AF-2026-654321: PLAN@ full version, annual subscription")
       body = mail.body.decoded
       expect(body).to include("99 000 HUF", "annual subscription (12 months)", "AF-2026-654321", "2026-12-09",
                               "Example Kft.", "12345678-2-42", "Spicy Analytics Kft.", "quote the payment reference",
@@ -52,14 +52,14 @@ RSpec.describe SubscriptionMailer do
 
     mail = described_class.renewal_reminder(paid)
 
-    expect(mail.subject).to eq("Your Auto-Forecast subscription ends on 2026-12-31")
+    expect(mail.subject).to eq("Your PLAN@ subscription ends on 2026-12-31")
     expect(mail.body.decoded).to include("/subscriptions/new?period=quarterly", "/pricing")
   end
 
   it "tells the user the subscription has ended" do
     mail = described_class.expired(create(:subscription, :expired, user: user))
 
-    expect(mail.subject).to eq("Your Auto-Forecast subscription has ended")
+    expect(mail.subject).to eq("Your PLAN@ subscription has ended")
     expect(mail.body.decoded).to include("demo", "/pricing")
   end
 

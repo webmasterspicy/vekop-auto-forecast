@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><%= [content_for(:title), "Auto-Forecast"].compact.join(" | ") %></title>
+    <title><%= [content_for(:title), "PLAN@"].compact.join(" | ") %></title>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <link rel="icon" href="/icon.png" type="image/png">
@@ -20,8 +20,8 @@
             <span class="sr-only">Toggle navigation</span>
             <span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span>
           </button>
-          <%= link_to root_path, class: "navbar-brand" do %>
-            <span class="glyphicon glyphicon-stats"></span> Auto-Forecast <small>by Spicy Analytics</small>
+          <%= link_to root_path, class: "navbar-brand brand" do %>
+            <%= image_tag "plan-mark.png", alt: "PLAN@", class: "brand-logo" %><span class="brand-name">PLAN@</span>
           <% end %>
         </div>
 
@@ -95,7 +95,7 @@
 
     <footer class="footer">
       <div class="container">
-        <span class="pull-left">&copy; <%= Date.current.year %> Spicy Analytics Kft. &middot; Auto-Forecast prototype</span>
+        <span class="pull-left">&copy; <%= Date.current.year %> Spicy Analytics Kft. &middot; PLAN@ prototype</span>
         <span class="pull-right">
           <%= link_to "Project and results", project_path %> &middot;
           <%= link_to "API documentation", api_docs_path %>

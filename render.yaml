@@ -59,7 +59,7 @@ services:
           name: vekop-redis
           property: connectionString
       - key: MAIL_FROM
-        value: "Auto-Forecast <no-reply@example.com>"
+        value: '"PLAN@" <no-reply@example.com>'
       - key: SMTP_ADDRESS
         sync: false
       - key: SMTP_PORT

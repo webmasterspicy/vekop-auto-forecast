@@ -10,7 +10,7 @@
     <div class="panel panel-primary">
       <div class="panel-heading"><h3 class="panel-title">Order</h3></div>
       <table class="table">
-        <tr><th style="width: 40%">Product</th><td>Auto-Forecast full version</td></tr>
+        <tr><th style="width: 40%">Product</th><td>PLAN@ full version</td></tr>
         <tr><th>Period</th><td><%= @period.label %> subscription (<%= @period.duration %>)
           <%= link_to "change", new_subscription_path, class: "small" %></td></tr>
         <tr><th>Price</th><td><strong><%= money(@period.price, @period.currency) %></strong>

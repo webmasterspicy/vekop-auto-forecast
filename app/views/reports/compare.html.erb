@@ -106,7 +106,7 @@
 
   <% totals = c.monthly_totals %>
   <%= line_chart_panel({ labels: totals[:periods].map { |p| period_label(p) },
-                         datasets: [{ label: "A: #{@scenario_a.name}", data: totals[:a].map { |v| v&.round(2) }, color: "#337ab7" },
+                         datasets: [{ label: "A: #{@scenario_a.name}", data: totals[:a].map { |v| v&.round(2) }, color: "#1a1a1a" },
                                     { label: "B: #{@scenario_b.name}", data: totals[:b].map { |v| v&.round(2) }, color: "#e67e22", dashed: true }] },
                        id: "chart-comparison", title: "Total turnover by month", subtitle: "plan A and plan B, #{c.interval_label}",
                        filename: "compare-#{@scenario_a.name}-vs-#{@scenario_b.name}".parameterize, small: true) %>

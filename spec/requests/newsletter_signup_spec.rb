@@ -9,7 +9,7 @@ RSpec.describe "Newsletter opt-in at registration" do
   it "shows the checkbox on the registration form" do
     get new_user_registration_path
 
-    expect(response.body).to include("user[newsletter]", "Send me the Auto-Forecast newsletter")
+    expect(response.body).to include("user[newsletter]", "Send me the PLAN@ newsletter")
   end
 
   it "records the opt-in with its time" do
