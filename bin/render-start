@@ -1,0 +1,14 @@
+#!/bin/bash -e
+
+# Start command for the Render web service. On a free plan there is no separate
+# worker dyno, so the Sidekiq worker runs in the same container: it prepares the
+# database (create / migrate / seed on the first boot), starts Sidekiq in the
+# background for forecast runs and e-mails, then runs Puma in the foreground.
+bundle exec rails db:prepare
+bundle exec rails db:seed
+
+bundle exec sidekiq -C config/sidekiq.yml &
+sidekiq_pid=$!
+trap 'kill $sidekiq_pid 2>/dev/null' EXIT
+
+exec bundle exec puma -C config/puma.rb
